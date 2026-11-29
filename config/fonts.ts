@@ -6,7 +6,7 @@ import {
 
 export const fontSans = FontSans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
 });
 
@@ -18,6 +18,6 @@ export const fontDisplay = FontDisplay({
 
 export const fontMono = FontMono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-mono",
 });

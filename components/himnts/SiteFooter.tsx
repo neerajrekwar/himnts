@@ -47,7 +47,7 @@ export function SiteFooter() {
   const [pincode, setPincode] = useState("");
   const [checkedPincode, setCheckedPincode] = useState<string | null>(null);
 
-  if (pathname?.startsWith("/admin")) {
+  if (pathname === "/" || pathname?.startsWith("/admin")) {
     return null;
   }
 

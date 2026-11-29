@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#272838",
+  themeColor: "#F9F9F8",
 };
 
 export default function RootLayout({
@@ -38,7 +38,7 @@ export default function RootLayout({
       <head />
       <body
         className={clsx(
-          "min-h-screen bg-[#272838] text-[#F9F8F8] font-sans antialiased selection:bg-[#EB9486]/35 selection:text-[#F9F8F8]",
+          "min-h-screen bg-[#F9F9F8] text-[#111111] font-sans antialiased selection:bg-[#FF4D00] selection:text-white",
           fontSans.variable,
           fontDisplay.variable,
           fontMono.variable

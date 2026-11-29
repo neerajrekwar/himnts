@@ -17,12 +17,12 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #272838;
-    color: #f9f8f8;
+    background-color: #f9f9f8;
+    color: #111111;
   }
 
   body {
-    background-color: #272838;
-    color: #f9f8f8;
+    background-color: #f9f9f8;
+    color: #111111;
   }
 }

@@ -370,3 +370,240 @@ export const INITIAL_TRACKED_ORDERS: Record<string, TrackedOrder> = {
 export function formatINR(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
+
+export type SwissFilterTab =
+  | "ALL"
+  | "UNDER_2000"
+  | "EXPRESS_90"
+  | "CANDLELIGHT"
+  | "CUSTOM_NEON";
+
+export type SwissOccasionKey =
+  | "BIRTHDAY"
+  | "ANNIVERSARY"
+  | "WELCOME BABY"
+  | "PROPOSAL"
+  | "FESTIVE"
+  | "CUSTOM";
+
+export type SwissBudgetTier = "ALL" | "UNDER_2000" | "2000_4999" | "5000_PLUS";
+
+export interface SwissSetupSpec {
+  id: string;
+  packageSlug: string;
+  sku: string;
+  setupTime: string;
+  photoTag: string;
+  title: string;
+  occasion: SwissOccasionKey;
+  specs: [string, string, string, string];
+  price: number;
+  mrp: number;
+  isExpress90: boolean;
+  isCandlelight: boolean;
+  isCustomNeon: boolean;
+  image: StaticImageData;
+  imageAlt: string;
+}
+
+export const SWISS_CATALOG: SwissSetupSpec[] = [
+  {
+    id: "swiss-104",
+    packageSlug: "rose-gold-sequin-arch",
+    sku: "HMT-104",
+    setupTime: "60 MIN",
+    photoTag: "150 BALLOONS + NEON",
+    title: "ROSE GOLD CHROME ARCH",
+    occasion: "BIRTHDAY",
+    specs: [
+      "150 Metallic Balloons",
+      "Happy Birthday Neon",
+      "Wall-Safe Tape",
+      "1 Decorator Included",
+    ],
+    price: 2499,
+    mrp: 3200,
+    isExpress90: true,
+    isCandlelight: false,
+    isCustomNeon: true,
+    image: occasionBirthdayLuxe,
+    imageAlt: "Rose Gold Chrome Arch birthday installation with sequin shimmer wall and warm neon",
+  },
+  {
+    id: "swiss-108",
+    packageSlug: "midnight-champagne-express",
+    sku: "HMT-108",
+    setupTime: "45 MIN",
+    photoTag: "120 CHROME + FOIL",
+    title: "OBSIDIAN CHAMPAGNE ARCH",
+    occasion: "BIRTHDAY",
+    specs: [
+      "120 Chrome Balloons",
+      "Warm Curtain Lights",
+      "32-In Foil Age Digits",
+      "90-Min Express Crew",
+    ],
+    price: 1799,
+    mrp: 2400,
+    isExpress90: true,
+    isCandlelight: false,
+    isCustomNeon: false,
+    image: heroBalloonArch,
+    imageAlt: "Obsidian and champagne gold organic balloon arch setup inside apartment living room",
+  },
+  {
+    id: "swiss-201",
+    packageSlug: "candlelight-canopy-suite",
+    sku: "HMT-201",
+    setupTime: "75 MIN",
+    photoTag: "24 CANDLES + PETALS",
+    title: "CANDLELIGHT CANOPY SUITE",
+    occasion: "ANNIVERSARY",
+    specs: [
+      "Warm Fairy Canopy",
+      "24 LED Pillar Candles",
+      "Fresh Rose Petals",
+      "30 Ceiling Balloons",
+    ],
+    price: 2999,
+    mrp: 3999,
+    isExpress90: true,
+    isCandlelight: true,
+    isCustomNeon: false,
+    image: occasionRomanticAnniversary,
+    imageAlt: "Romantic candlelight canopy bedroom setup with rose petals and champagne balloons",
+  },
+  {
+    id: "swiss-305",
+    packageSlug: "pastel-cloud-welcome-baby",
+    sku: "HMT-305",
+    setupTime: "90 MIN",
+    photoTag: "180 PASTEL + ARCH",
+    title: "PASTEL CLOUD WELCOME BABY",
+    occasion: "WELCOME BABY",
+    specs: [
+      "180 Ivory & Blush",
+      "Curved Ribbed Arch",
+      "Custom Name Vinyl",
+      "Botanical Pampas",
+    ],
+    price: 3499,
+    mrp: 4500,
+    isExpress90: true,
+    isCandlelight: false,
+    isCustomNeon: false,
+    image: occasionBabyShower,
+    imageAlt: "Pastel ivory and blush balloon arch framing a curved cream Welcome Baby backdrop",
+  },
+  {
+    id: "swiss-309",
+    packageSlug: "petite-blush-welcome-corner",
+    sku: "HMT-309",
+    setupTime: "45 MIN",
+    photoTag: "100 PASTEL BALLOONS",
+    title: "PETITE PASTEL MILESTONE",
+    occasion: "WELCOME BABY",
+    specs: [
+      "100 Pastel Balloons",
+      "Warm LED Curtain",
+      "Compact 6ft Footprint",
+      "Residue-Free Tape",
+    ],
+    price: 1899,
+    mrp: 2500,
+    isExpress90: true,
+    isCandlelight: false,
+    isCustomNeon: false,
+    image: occasionBabyShower,
+    imageAlt: "Compact pastel blush and ivory home celebration corner setup",
+  },
+  {
+    id: "swiss-402",
+    packageSlug: "marigold-brass-haldi-ring",
+    sku: "HMT-402",
+    setupTime: "90 MIN",
+    photoTag: "7FT BRASS RING + FLORAL",
+    title: "MARIGOLD BRASS HALDI RING",
+    occasion: "FESTIVE",
+    specs: [
+      "7ft Brushed Brass Ring",
+      "Fresh Marigold Drapes",
+      "Ivory Sheer Backdrop",
+      "2 Brass Petal Urlis",
+    ],
+    price: 5499,
+    mrp: 6999,
+    isExpress90: false,
+    isCandlelight: true,
+    isCustomNeon: false,
+    image: occasionHaldiFestive,
+    imageAlt: "Intimate home Haldi backdrop with fresh marigold garlands and brushed brass ring",
+  },
+  {
+    id: "swiss-501",
+    packageSlug: "golden-hour-neon-studio",
+    sku: "HMT-501",
+    setupTime: "90 MIN",
+    photoTag: "8X8 SHIMMER + NEON",
+    title: "GOLDEN HOUR NEON STUDIO",
+    occasion: "CUSTOM",
+    specs: [
+      "8x8ft Sequin Wall",
+      "Custom Script Neon",
+      "2 Acrylic Cake Plinths",
+      "2 Stylists Included",
+    ],
+    price: 6499,
+    mrp: 7999,
+    isExpress90: false,
+    isCandlelight: false,
+    isCustomNeon: true,
+    image: occasionCustomNeon,
+    imageAlt: "Gold metallic shimmer sequin wall with custom script neon sign and acrylic plinths",
+  },
+  {
+    id: "swiss-603",
+    packageSlug: "starlight-proposal-suite",
+    sku: "HMT-603",
+    setupTime: "75 MIN",
+    photoTag: "MARRY ME MARQUEE",
+    title: "STARLIGHT PROPOSAL SUITE",
+    occasion: "PROPOSAL",
+    specs: [
+      "LED Marquee Letters",
+      "Hurricane Candles",
+      "Rose Petal Pathway",
+      "Champagne Clusters",
+    ],
+    price: 4499,
+    mrp: 5600,
+    isExpress90: true,
+    isCandlelight: true,
+    isCustomNeon: true,
+    image: occasionRomanticAnniversary,
+    imageAlt: "Candlelit Marry Me proposal room setup with glowing marquee letters and rose petals",
+  },
+  {
+    id: "swiss-112",
+    packageSlug: "rose-gold-sequin-arch",
+    sku: "HMT-112",
+    setupTime: "45 MIN",
+    photoTag: "100 CHROME + CURTAIN",
+    title: "EXPRESS STUDIO BIRTHDAY",
+    occasion: "BIRTHDAY",
+    specs: [
+      "100 Chrome Balloons",
+      "LED Fairy Curtain",
+      "Foil Happy Birthday",
+      "Zero Wall Damage",
+    ],
+    price: 1699,
+    mrp: 2200,
+    isExpress90: true,
+    isCandlelight: false,
+    isCustomNeon: false,
+    image: heroBalloonArch,
+    imageAlt: "Fast 45-minute studio birthday balloon garland and warm LED curtain setup",
+  },
+];
+

@@ -1,789 +1,945 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MotionConfig, motion } from "motion/react";
-import { Button } from "@heroui/react";
 import {
   ArrowRight,
-  Check,
-  Clock,
-  Heart,
-  MapPin,
-  MessageCircle,
-  ShieldCheck,
-  Star,
+  ArrowUpRight,
+  Menu,
+  X,
 } from "lucide-react";
 
 import {
-  BENTO_OCCASIONS,
-  BUDGET_OPTIONS,
-  HERO_IMAGE,
-  HERO_OCCASIONS,
-  HOW_IT_WORKS_STEPS,
   INITIAL_TRACKED_ORDERS,
-  TESTIMONIALS,
-  TRENDING_PACKAGES,
+  SWISS_CATALOG,
   formatINR,
-  type BudgetRange,
-  type DecorPackage,
-  type OccasionFilter,
+  type SwissBudgetTier,
+  type SwissFilterTab,
+  type SwissOccasionKey,
+  type SwissSetupSpec,
   type TrackedOrder,
 } from "@/data/himnts-catalog";
-import { Header } from "@/components/himnts/Header";
-import { BookingModal } from "@/components/himnts/BookingModal";
-import { TrackOrderModal } from "@/components/himnts/TrackOrderModal";
+import {
+  SwissBookingModal,
+  SwissTrackModal,
+} from "@/components/himnts/SwissModals";
 
-const CATEGORY_TABS: OccasionFilter[] = [
-  "All",
-  "Birthday",
-  "Anniversary",
-  "Welcome Baby",
-  "Proposal",
-  "Festive",
-  "Custom",
+const HEADER_LINKS: {
+  code: string;
+  label: string;
+  occasion: SwissOccasionKey;
+}[] = [
+  { code: "01.", label: "BIRTHDAYS", occasion: "BIRTHDAY" },
+  { code: "02.", label: "ANNIVERSARIES", occasion: "ANNIVERSARY" },
+  { code: "03.", label: "BABY WELCOME", occasion: "WELCOME BABY" },
+  { code: "04.", label: "CUSTOM", occasion: "CUSTOM" },
 ];
 
-function matchesBudget(price: number, budget: BudgetRange): boolean {
-  if (budget === "all") return true;
-  if (budget === "under-2000") return price < 2000;
-  if (budget === "2000-5000") return price >= 2000 && price <= 5000;
-  return price > 5000;
+const HERO_OCCASION_OPTIONS: Exclude<SwissOccasionKey, "CUSTOM">[] = [
+  "BIRTHDAY",
+  "ANNIVERSARY",
+  "WELCOME BABY",
+  "PROPOSAL",
+  "FESTIVE",
+];
+
+const BUDGET_TIERS: { value: Exclude<SwissBudgetTier, "ALL">; label: string }[] = [
+  { value: "UNDER_2000", label: "< ₹2,000" },
+  { value: "2000_4999", label: "₹2,000–₹4,999" },
+  { value: "5000_PLUS", label: "₹5,000+" },
+];
+
+const FILTER_TABS: { id: SwissFilterTab; label: string }[] = [
+  { id: "ALL", label: "ALL SETUPS (24)" },
+  { id: "UNDER_2000", label: "UNDER ₹2,000" },
+  { id: "EXPRESS_90", label: "90-MIN EXPRESS" },
+  { id: "CANDLELIGHT", label: "CANDLELIGHT" },
+  { id: "CUSTOM_NEON", label: "CUSTOM NEON" },
+];
+
+const PROTOCOL_STEPS = [
+  {
+    code: "01 / LOCK SLOT",
+    title: "RESERVE 2-HOUR WINDOW",
+    description:
+      "Select design, enter pincode, and reserve a 2-hour arrival window with ₹499 advance.",
+  },
+  {
+    code: "02 / DISPATCH & SETUP",
+    title: "ON-SITE EXECUTION",
+    description:
+      "Verified Himnts decorator arrives with fresh balloons, stands, and residue-free adhesives.",
+  },
+  {
+    code: "03 / HANDOVER",
+    title: "INSPECT & SETTLE",
+    description:
+      "Complete room transformation inspected before final balance payment via UPI/Card.",
+  },
+] as const;
+
+const NCR_PINCODES = [
+  { zone: "DWARKA HUB", codes: "110075 · 110077 · 110078" },
+  { zone: "SOUTH DELHI", codes: "110016 · 110019 · 110048" },
+  { zone: "GURUGRAM DLF", codes: "122001 · 122002 · 122009" },
+  { zone: "NOIDA EXPRESS", codes: "201301 · 201304 · 201309" },
+  { zone: "WEST DELHI", codes: "110015 · 110027 · 110058" },
+] as const;
+
+function matchesBudgetTier(price: number, tier: SwissBudgetTier): boolean {
+  if (tier === "ALL") return true;
+  if (tier === "UNDER_2000") return price < 2000;
+  if (tier === "2000_4999") return price >= 2000 && price <= 4999;
+  return price >= 5000;
 }
 
 export function HomeExperience() {
-  const [selectedCity, setSelectedCity] = useState("Delhi NCR");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Hero Quick-Finder controls
-  const [finderOccasion, setFinderOccasion] = useState<string>("Birthday");
-  const [finderBudget, setFinderBudget] = useState<BudgetRange>("all");
-  const [finderPincode, setFinderPincode] = useState("");
-  const [serviceNote, setServiceNote] = useState<string | null>(null);
+  // Hero Command Matrix Form State
+  const [pincodeInput, setPincodeInput] = useState("");
+  const [selectedOccasionInput, setSelectedOccasionInput] =
+    useState<Exclude<SwissOccasionKey, "CUSTOM">>("BIRTHDAY");
+  const [selectedBudgetInput, setSelectedBudgetInput] =
+    useState<SwissBudgetTier>("ALL");
 
-  // Active package grid filters
-  const [activeCategory, setActiveCategory] = useState<OccasionFilter>("All");
-  const [activeBudget, setActiveBudget] = useState<BudgetRange>("all");
+  // Active Catalog Filters
+  const [activeTab, setActiveTab] = useState<SwissFilterTab>("ALL");
+  const [activeOccasionFilter, setActiveOccasionFilter] = useState<
+    SwissOccasionKey | "ALL"
+  >("ALL");
+  const [activeBudgetFilter, setActiveBudgetFilter] =
+    useState<SwissBudgetTier>("ALL");
+  const [verifiedPincode, setVerifiedPincode] = useState<string | null>(null);
 
-  // Wishlist state
-  const [wishlist, setWishlist] = useState<string[]>([]);
-
-  // Modals & Orders
+  // Modals & Live Order State
   const [orders, setOrders] = useState<Record<string, TrackedOrder>>(
     INITIAL_TRACKED_ORDERS
   );
-  const [bookingModalState, setBookingModalState] = useState<{
+  const [bookingModal, setBookingModal] = useState<{
     open: boolean;
-    pkg: DecorPackage | null;
-    instanceKey: number;
-  }>({ open: false, pkg: null, instanceKey: 0 });
+    setup: SwissSetupSpec | null;
+    key: number;
+  }>({ open: false, setup: null, key: 0 });
 
-  const [trackModalState, setTrackModalState] = useState<{
+  const [trackModal, setTrackModal] = useState<{
     open: boolean;
     orderId: string;
-    instanceKey: number;
-  }>({ open: false, orderId: "HMT-4821", instanceKey: 0 });
+    key: number;
+  }>({ open: false, orderId: "HMT-4821", key: 0 });
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
+  const scrollToCatalog = () => {
+    const el = document.getElementById("catalog-matrix");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
-  const handleNavigateOccasion = (occasion: OccasionFilter) => {
-    setActiveCategory(occasion);
-    setActiveBudget("all");
-    scrollToSection("packages");
+  const handleHeaderOccasion = (occasion: SwissOccasionKey) => {
+    setMobileNavOpen(false);
+    setActiveTab("ALL");
+    setActiveBudgetFilter("ALL");
+    setActiveOccasionFilter(occasion);
+    scrollToCatalog();
   };
 
-  const handleQuickFinderSubmit = (e: React.FormEvent) => {
+  const handleTabSelect = (tab: SwissFilterTab) => {
+    setActiveTab(tab);
+    setActiveOccasionFilter("ALL");
+    setActiveBudgetFilter("ALL");
+  };
+
+  const handleMatrixSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setActiveCategory(finderOccasion as OccasionFilter);
-    setActiveBudget(finderBudget);
-    const trimmedArea = finderPincode.trim();
-    if (trimmedArea) {
-      setServiceNote(
-        `Express 90-min styling available in ${trimmedArea} (${selectedCity}).`
-      );
-    } else {
-      setServiceNote(null);
-    }
-    scrollToSection("packages");
+    const cleanPin = pincodeInput.replace(/\D/g, "").slice(0, 6);
+    setVerifiedPincode(cleanPin.length === 6 ? cleanPin : null);
+    setActiveTab("ALL");
+    setActiveOccasionFilter(selectedOccasionInput);
+    setActiveBudgetFilter(selectedBudgetInput);
+    scrollToCatalog();
   };
 
-  const toggleWishlist = (pkgId: string) => {
-    setWishlist((prev) =>
-      prev.includes(pkgId)
-        ? prev.filter((id) => id !== pkgId)
-        : [...prev, pkgId]
-    );
+  const handleResetFilters = () => {
+    setActiveTab("ALL");
+    setActiveOccasionFilter("ALL");
+    setActiveBudgetFilter("ALL");
+    setVerifiedPincode(null);
   };
 
-  const openBooking = (pkg: DecorPackage | null) => {
-    setBookingModalState((prev) => ({
+  const openConfigureModal = (setup: SwissSetupSpec | null) => {
+    setBookingModal((prev) => ({
       open: true,
-      pkg,
-      instanceKey: prev.instanceKey + 1,
+      setup,
+      key: prev.key + 1,
     }));
   };
 
-  const openTrackOrder = (orderId = "HMT-4821") => {
-    setTrackModalState((prev) => ({
+  const openTrackModal = (orderId = "HMT-4821") => {
+    setTrackModal((prev) => ({
       open: true,
       orderId,
-      instanceKey: prev.instanceKey + 1,
+      key: prev.key + 1,
     }));
   };
 
-  const filteredPackages = useMemo(() => {
-    return TRENDING_PACKAGES.filter((pkg) => {
-      const occasionOk =
-        activeCategory === "All" || pkg.occasion === activeCategory;
-      const budgetOk = matchesBudget(pkg.price, activeBudget);
-      return occasionOk && budgetOk;
+  const cleanLivePincode = pincodeInput.replace(/\D/g, "");
+  const livePincodeStatus =
+    cleanLivePincode.length === 6
+      ? /^(11|12|20)/.test(cleanLivePincode)
+        ? "90-MIN EXPRESS ELIGIBLE"
+        : "NEXT-DAY SCHEDULED SLOT"
+      : null;
+
+  const filteredSetups = useMemo(() => {
+    return SWISS_CATALOG.filter((item) => {
+      if (activeTab === "UNDER_2000" && item.price >= 2000) return false;
+      if (activeTab === "EXPRESS_90" && !item.isExpress90) return false;
+      if (activeTab === "CANDLELIGHT" && !item.isCandlelight) return false;
+      if (activeTab === "CUSTOM_NEON" && !item.isCustomNeon) return false;
+
+      if (
+        activeOccasionFilter !== "ALL" &&
+        item.occasion !== activeOccasionFilter
+      ) {
+        return false;
+      }
+
+      if (!matchesBudgetTier(item.price, activeBudgetFilter)) {
+        return false;
+      }
+
+      return true;
     });
-  }, [activeCategory, activeBudget]);
+  }, [activeTab, activeOccasionFilter, activeBudgetFilter]);
+
+  const hasSecondaryQuery =
+    activeOccasionFilter !== "ALL" ||
+    activeBudgetFilter !== "ALL" ||
+    verifiedPincode !== null;
+
+  const whatsappDirectUrl = `https://wa.me/919810000000?text=${encodeURIComponent(
+    `Hi Himnts Dispatch! Looking for a ${selectedOccasionInput} setup${
+      verifiedPincode ? ` in pincode ${verifiedPincode}` : " in Delhi NCR"
+    }.`
+  )}`;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#272838] text-[#F9F8F8]" id="top">
-        {/* 2. Sticky Navigation Bar */}
-        <Header
-          selectedCity={selectedCity}
-          onNavigateOccasion={handleNavigateOccasion}
-          onOpenBooking={() => openBooking(null)}
-          onOpenTrackOrder={() => openTrackOrder()}
-          onScrollToGallery={() => scrollToSection("gallery")}
-          onSelectCity={setSelectedCity}
-        />
-
-        <main>
-          {/* 3. Conversion-Focused Hero Section (60% #272838 canvas scrim + 30% #323347 bar + 10% #F3DE8A CTA) */}
-          <section className="relative overflow-hidden border-b border-[#7E7F9A]/25">
-            {/* Full-bleed atmospheric backdrop */}
-            <div className="absolute inset-0 z-0">
-              <Image
-                alt={HERO_IMAGE.alt}
-                className="object-cover object-center"
-                fill
-                priority
-                referrerPolicy="no-referrer"
-                src={HERO_IMAGE.src}
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#272838] via-[#272838]/88 to-[#323347]/50" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#272838] via-transparent to-[#272838]/60" />
-            </div>
-
-            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
-              <motion.div
-                animate={{ opacity: 1, y: 0 }}
-                className="max-w-3xl"
-                initial={{ opacity: 0, y: 12 }}
-                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {/* Eyebrow (#F3DE8A on #272838 = 14.8:1 AAA contrast) */}
-                <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#F3DE8A] uppercase">
-                  <span>SAME-DAY SETUP</span>
-                  <span aria-hidden="true" className="text-[#EB9486]">
-                    •
-                  </span>
-                  <span>100% ON-TIME GUARANTEE</span>
-                </p>
-
-                {/* H1 Headline */}
-                <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-semibold leading-[1.08] tracking-tight text-[#F9F8F8] text-balance">
-                  Turn Any Room Into an Unforgettable Celebration.
-                </h1>
-
-                {/* Subheadline */}
-                <p className="mt-5 max-w-2xl text-base sm:text-lg leading-relaxed text-[#DFDFE8]">
-                  Curated balloon arches, romantic candlelight setups, and
-                  custom theme backdrops delivered and styled at your doorstep
-                  in 90 minutes.
-                </p>
-              </motion.div>
-
-              {/* Interactive Quick-Finder Bar (30% #323347 surface with #7E7F9A border & #272838 inputs) */}
-              <motion.form
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-9 max-w-5xl rounded-2xl border border-[#7E7F9A]/40 bg-[#323347]/90 p-3 sm:p-4 shadow-2xl backdrop-blur-md"
-                initial={{ opacity: 0, y: 16 }}
-                transition={{
-                  duration: 0.45,
-                  delay: 0.08,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                onSubmit={handleQuickFinderSubmit}
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                  {/* 1. Occasion Dropdown */}
-                  <label className="lg:col-span-3 block">
-                    <span className="block px-1 text-[11px] font-medium text-[#DFDFE8] mb-1.5">
-                      Occasion
-                    </span>
-                    <select
-                      aria-label="Select occasion"
-                      className="h-11 w-full rounded-xl border border-[#7E7F9A]/40 bg-[#272838] px-3.5 text-sm font-medium text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none cursor-pointer"
-                      value={finderOccasion}
-                      onChange={(e) => setFinderOccasion(e.target.value)}
-                    >
-                      {HERO_OCCASIONS.map((occ) => (
-                        <option key={occ} value={occ}>
-                          {occ}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {/* 2. Budget Range Select */}
-                  <label className="lg:col-span-3 block">
-                    <span className="block px-1 text-[11px] font-medium text-[#DFDFE8] mb-1.5">
-                      Budget Range
-                    </span>
-                    <select
-                      aria-label="Select budget range"
-                      className="h-11 w-full rounded-xl border border-[#7E7F9A]/40 bg-[#272838] px-3.5 text-sm font-medium text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none cursor-pointer"
-                      value={finderBudget}
-                      onChange={(e) =>
-                        setFinderBudget(e.target.value as BudgetRange)
-                      }
-                    >
-                      {BUDGET_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {/* 3. Pincode / Area Input */}
-                  <label className="lg:col-span-3 block">
-                    <span className="block px-1 text-[11px] font-medium text-[#DFDFE8] mb-1.5">
-                      Pincode or Area
-                    </span>
-                    <div className="relative">
-                      <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F3DE8A]" />
-                      <input
-                        aria-label="Enter pincode or area"
-                        className="h-11 w-full rounded-xl border border-[#7E7F9A]/40 bg-[#272838] pl-9 pr-3 text-sm text-[#F9F8F8] placeholder:text-[#B5B6CA] focus:border-[#F3DE8A] focus:outline-none"
-                        placeholder="e.g., 110075 or Dwarka"
-                        type="text"
-                        value={finderPincode}
-                        onChange={(e) => setFinderPincode(e.target.value)}
-                      />
-                    </div>
-                  </label>
-
-                  {/* 4. Primary CTA Button (10% Accent #F3DE8A + #272838 text = 14.8:1 contrast) */}
-                  <div className="lg:col-span-3">
-                    <Button
-                      className="h-11 w-full rounded-xl bg-[#F3DE8A] px-5 text-sm font-semibold text-[#272838] hover:bg-[#F7E8A8] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
-                      type="submit"
-                    >
-                      <span>Explore Setups</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </motion.form>
-
-              {/* Trust Strip below Hero */}
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#DFDFE8] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#F9F8F8]">
-                  <Star className="h-4 w-4 fill-[#F3DE8A] text-[#F3DE8A]" />
-                  4.9★ Rated (1,200+ Setups)
-                </span>
-                <span aria-hidden="true" className="hidden sm:inline text-[#EB9486]">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-[#F3DE8A]" />
-                  90-Min Express Setup
-                </span>
-                <span aria-hidden="true" className="hidden sm:inline text-[#EB9486]">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-[#F3DE8A]" />
-                  No Hidden Charges
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* 4. Curated Occasions Bento Grid (60% #272838 canvas) */}
-          <section
-            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20"
-            id="occasions"
+    <div
+      className="min-h-screen bg-[#F9F9F8] text-[#111111] selection:bg-[#FF4D00] selection:text-white pb-14 md:pb-0"
+      id="top"
+    >
+      {/* 2. STRUCTURAL GRID HEADER */}
+      <header className="sticky top-0 z-40 w-full border-b border-[#111111] bg-[#F9F9F8]">
+        <div className="flex h-14 w-full items-stretch justify-between divide-x divide-[#111111]">
+          {/* Cell 1: Brand Emblem + Wordmark */}
+          <a
+            className="flex items-center gap-3 px-4 sm:px-6 py-4 whitespace-nowrap shrink-0 hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+            href="#top"
           >
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-              <div>
-                <p className="text-xs font-medium tracking-wide text-[#F3DE8A]">
-                  Curated Themes · Styled in {selectedCity}
-                </p>
-                <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F9F8F8]">
-                  Shop by Celebration
-                </h2>
-              </div>
-              <button
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F3DE8A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
-                type="button"
-                onClick={() => handleNavigateOccasion("All")}
-              >
-                <span>View All Occasions</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 items-center justify-center border border-[#111111] bg-white rounded-none"
+            >
+              <span className="h-2.5 w-2.5 bg-[#FF4D00] rounded-none" />
+            </span>
+            <span className="font-mono text-sm font-bold tracking-wider uppercase text-[#111111]">
+              HIMNTS // DECOR
+            </span>
+          </a>
 
-            {/* 5-Card Asymmetric Bento Grid: 3 top (col-span-2 each) + 2 bottom (col-span-3 each) */}
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
-              {BENTO_OCCASIONS.map((item) => (
+          {/* Cell 2: Navigation Links */}
+          <nav
+            aria-label="Primary categories"
+            className="hidden xl:flex flex-1 items-stretch divide-x divide-[#D4D4D8]"
+          >
+            {HEADER_LINKS.map((item) => {
+              const isSelected = activeOccasionFilter === item.occasion;
+              return (
                 <button
-                  key={item.id}
-                  className={`group relative overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DE8A] cursor-pointer ${
-                    item.wide
-                      ? "md:col-span-3 h-[300px] sm:h-[340px]"
-                      : "md:col-span-2 h-[320px] sm:h-[360px]"
+                  key={item.code}
+                  className={`flex items-center gap-1.5 px-5 py-4 font-mono text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
+                    isSelected
+                      ? "bg-[#111111] text-white"
+                      : "text-[#111111] hover:bg-white hover:text-[#FF4D00]"
                   }`}
                   type="button"
-                  onClick={() => handleNavigateOccasion(item.occasionFilter)}
+                  onClick={() => handleHeaderOccasion(item.occasion)}
                 >
-                  <Image
-                    alt={item.imageAlt}
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                    fill
-                    referrerPolicy="no-referrer"
-                    src={item.image}
-                  />
-                  {/* High-Contrast Dark Scrim (>= 10:1 text contrast) */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+                  <span className={isSelected ? "text-[#FF4D00]" : "text-zinc-500"}>
+                    {item.code}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-                  <div className="relative z-10 flex h-full flex-col justify-end p-6">
-                    {item.badge && (
-                      <span className="text-[11px] font-semibold tracking-[0.12em] text-[#F3DE8A] uppercase">
-                        {item.badge}
-                      </span>
-                    )}
+          {/* Cell 3: Live Hub Status (Clickable to Track Order) */}
+          <button
+            className="hidden md:flex items-center gap-2.5 px-5 py-4 font-mono text-xs font-semibold uppercase tracking-wider text-[#111111] hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+            title="Track active Delhi NCR dispatch"
+            type="button"
+            onClick={() => openTrackModal()}
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 bg-[#FF4D00] animate-pulse rounded-none shrink-0"
+            />
+            <span>DELHI NCR • EXPRESS SLOTS OPEN</span>
+          </button>
 
-                    <h3 className="mt-1.5 font-display text-2xl font-semibold leading-snug text-[#F9F8F8] text-balance">
-                      {item.title}
-                    </h3>
+          {/* Cell 4: Primary Action Block + Mobile Drawer Toggle */}
+          <div className="flex items-stretch shrink-0 divide-x divide-[#111111]">
+            <button
+              className="hidden sm:inline-flex items-center justify-center rounded-none bg-[#FF4D00] px-6 py-4 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+              type="button"
+              onClick={() => openConfigureModal(null)}
+            >
+              BOOK SETUP →
+            </button>
 
-                    {item.subtitle && (
-                      <p className="mt-1.5 text-sm text-[#DFDFE8] max-w-md">
-                        {item.subtitle}
-                      </p>
-                    )}
+            <button
+              aria-expanded={mobileNavOpen}
+              aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
+              className="inline-flex xl:hidden items-center justify-center px-4 py-4 bg-[#F9F9F8] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+              type="button"
+              onClick={() => setMobileNavOpen((open) => !open)}
+            >
+              {mobileNavOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+        </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      {item.priceTag ? (
-                        <span className="font-mono text-sm font-semibold text-[#F9F8F8] tabular-nums">
-                          {item.priceTag}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F3DE8A] group-hover:translate-x-0.5 transition-transform">
-                          <span>{item.ctaLabel}</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </span>
-                      )}
-
-                      {item.priceTag && (
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#F3DE8A]/40 bg-[#272838]/70 text-[#F3DE8A] transition-colors group-hover:border-[#F3DE8A] group-hover:bg-[#F3DE8A] group-hover:text-[#272838]">
-                          <ArrowRight className="h-4 w-4" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
+        {/* Mobile / Tablet Zero-Radius Navigation Drawer */}
+        {mobileNavOpen && (
+          <div className="xl:hidden border-t border-[#111111] bg-white divide-y divide-[#111111]">
+            <div className="grid grid-cols-2 divide-x divide-[#111111]">
+              {HEADER_LINKS.map((item, idx) => (
+                <button
+                  key={item.code}
+                  className={`px-4 py-3.5 text-left font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer ${
+                    idx < 2 ? "border-b border-[#111111]" : ""
+                  }`}
+                  type="button"
+                  onClick={() => handleHeaderOccasion(item.occasion)}
+                >
+                  <span className="text-[#FF4D00] mr-1.5">{item.code}</span>
+                  {item.label}
                 </button>
               ))}
             </div>
-          </section>
+            <div className="flex items-center justify-between px-4 py-3 bg-[#F9F9F8]">
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
+                <span className="h-2 w-2 bg-[#FF4D00] animate-pulse rounded-none" />
+                DELHI NCR • EXPRESS SLOTS OPEN
+              </span>
+              <button
+                className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00] underline cursor-pointer"
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  openTrackModal();
+                }}
+              >
+                TRACK ORDER
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
 
-          {/* 5. Trending Packages Grid (30% #323347 structural surface band) */}
-          <section
-            className="border-t border-[#7E7F9A]/25 bg-[#2C2D40] py-16 sm:py-20"
-            id="packages"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
-                <div>
-                  <p className="text-xs font-medium tracking-wide text-[#F3DE8A]">
-                    Transparent All-Inclusive Pricing
-                  </p>
-                  <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F9F8F8]">
-                    Trending Packages
-                  </h2>
-                  {serviceNote && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#F3DE8A]">
-                      <Check className="h-3.5 w-3.5" />
-                      {serviceNote}
-                    </p>
+      <main>
+        {/* 3. HERO SECTION — TRANSACTIONAL COMMAND MATRIX */}
+        <section
+          aria-label="Instant availability and quote command matrix"
+          className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]"
+        >
+          {/* Left 7 Columns */}
+          <div className="lg:col-span-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#111111] bg-[#F9F9F8]">
+            <div className="p-6 sm:p-10 lg:p-12 space-y-6">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+                [SYS.01 // SAME-DAY EVENT STYLING]
+              </p>
+
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-[0.95] uppercase text-[#111111] text-balance max-w-3xl">
+                PRECISION EVENT DECORATION. DELIVERED IN 90 MINS.
+              </h1>
+
+              <p className="max-w-xl text-base sm:text-lg leading-relaxed text-zinc-700 font-medium">
+                Fixed transparent pricing. Wall-safe installation. Zero hidden
+                charges across Delhi NCR.
+              </p>
+            </div>
+
+            {/* Bottom Architectural Spec Strip inside Left Hero Column */}
+            <div className="grid grid-cols-3 border-t border-[#111111] divide-x divide-[#111111] bg-white font-mono">
+              <div className="px-4 sm:px-6 py-4">
+                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
+                  VERIFIED RATING
+                </p>
+                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111] tabular-nums">
+                  4.9 / 5.0 (1,240+)
+                </p>
+              </div>
+              <div className="px-4 sm:px-6 py-4">
+                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
+                  EXPRESS SLA
+                </p>
+                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111] tabular-nums">
+                  90-MIN DISPATCH
+                </p>
+              </div>
+              <div className="px-4 sm:px-6 py-4">
+                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
+                  SURFACE SPEC
+                </p>
+                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111]">
+                  3M WALL-SAFE
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right 5 Columns — Quote Matrix */}
+          <div className="lg:col-span-5 bg-white flex flex-col justify-between">
+            <div className="border-b border-[#111111] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider bg-[#111111] text-white flex items-center justify-between gap-2">
+              <span>INSTANT AVAILABILITY &amp; QUOTE MATRIX</span>
+              <span className="text-[#FF4D00] tabular-nums">NCR // LIVE</span>
+            </div>
+
+            <form
+              className="flex-1 flex flex-col justify-between divide-y divide-[#111111]"
+              onSubmit={handleMatrixSubmit}
+            >
+              {/* Row 1: Pincode Input */}
+              <div className="px-6 py-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label
+                    className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500"
+                    htmlFor="matrix-pincode"
+                  >
+                    01 // SERVICE PINCODE
+                  </label>
+                  {livePincodeStatus && (
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00]">
+                      {livePincodeStatus}
+                    </span>
                   )}
                 </div>
+                <input
+                  className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-4 py-3 font-mono text-sm font-semibold uppercase tracking-wider text-[#111111] placeholder:text-zinc-400 tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  id="matrix-pincode"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="ENTER PINCODE (E.G. 110075)"
+                  type="text"
+                  value={pincodeInput}
+                  onChange={(e) =>
+                    setPincodeInput(
+                      e.target.value.replace(/\D/g, "").slice(0, 6)
+                    )
+                  }
+                />
+              </div>
 
-                {/* Interactive Category Filter Control */}
-                <div
-                  aria-label="Filter setups by occasion"
-                  className="flex items-center gap-1.5 overflow-x-auto pb-1"
-                  role="tablist"
+              {/* Row 2: Occasion Select */}
+              <div className="px-6 py-5">
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2"
+                  htmlFor="matrix-occasion"
                 >
-                  {CATEGORY_TABS.map((tab) => {
-                    const active = activeCategory === tab;
+                  02 // OCCASION TYPE
+                </label>
+                <select
+                  className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-4 py-3 font-mono text-sm font-bold uppercase tracking-wider text-[#111111] cursor-pointer focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  id="matrix-occasion"
+                  value={selectedOccasionInput}
+                  onChange={(e) =>
+                    setSelectedOccasionInput(
+                      e.target.value as Exclude<SwissOccasionKey, "CUSTOM">
+                    )
+                  }
+                >
+                  {HERO_OCCASION_OPTIONS.map((occ) => (
+                    <option key={occ} value={occ}>
+                      {occ}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Row 3: Budget Tier Toggle */}
+              <div className="px-6 py-5">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                    03 // BUDGET TIER
+                  </span>
+                  {selectedBudgetInput !== "ALL" && (
+                    <button
+                      className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] hover:underline cursor-pointer"
+                      type="button"
+                      onClick={() => setSelectedBudgetInput("ALL")}
+                    >
+                      CLEAR
+                    </button>
+                  )}
+                </div>
+                <div
+                  aria-label="Select budget tier"
+                  className="grid grid-cols-3 border border-[#111111] divide-x divide-[#111111]"
+                  role="group"
+                >
+                  {BUDGET_TIERS.map((tier) => {
+                    const active = selectedBudgetInput === tier.value;
                     return (
                       <button
-                        key={tab}
-                        aria-selected={active}
-                        className={`h-9 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        key={tier.value}
+                        aria-pressed={active}
+                        className={`py-3 px-2 font-mono text-xs font-bold uppercase tracking-wider tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
                           active
-                            ? "bg-[#EB9486] text-[#272838] font-semibold border border-[#7E7F9A]/50"
-                            : "bg-[#323347]/70 text-[#DFDFE8] hover:bg-[#323347] hover:text-[#F9F8F8]"
+                            ? "bg-[#111111] text-white"
+                            : "bg-[#F9F9F8] text-[#111111] hover:bg-white"
                         }`}
-                        role="tab"
                         type="button"
-                        onClick={() => setActiveCategory(tab)}
+                        onClick={() =>
+                          setSelectedBudgetInput((prev) =>
+                            prev === tier.value ? "ALL" : tier.value
+                          )
+                        }
                       >
-                        {tab}
+                        {tier.label}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Active Budget Filter Indicator */}
-              {activeBudget !== "all" && (
-                <div className="mb-6 flex items-center justify-between rounded-xl border border-[#7E7F9A]/35 bg-[#323347]/75 px-4 py-2.5 text-xs text-[#DFDFE8]">
-                  <span>
-                    Showing{" "}
-                    <strong className="text-[#F9F8F8]">
-                      {filteredPackages.length}
-                    </strong>{" "}
-                    setups for{" "}
-                    <strong className="text-[#F3DE8A]">{activeCategory}</strong>{" "}
-                    in budget{" "}
-                    <strong className="text-[#F9F8F8]">
-                      {
-                        BUDGET_OPTIONS.find((b) => b.value === activeBudget)
-                          ?.label
-                      }
-                    </strong>
-                  </span>
+              {/* Row 4: Full-Bleed Vermilion Submit Block */}
+              <div>
+                <button
+                  className="w-full rounded-none bg-[#FF4D00] px-6 py-5 font-mono text-sm font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors flex items-center justify-between cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                  type="submit"
+                >
+                  <span>FIND AVAILABLE SETUPS</span>
+                  <span>[→]</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        {/* 4. SPEC-SHEET CATALOG GRID (3-COLUMN BORDERED MATRIX) */}
+        <section aria-label="Decoration catalog matrix" id="catalog-matrix">
+          {/* Sticky Category Filter Bar */}
+          <div className="sticky top-14 z-30 border-b border-[#111111] bg-white flex items-stretch justify-between overflow-x-auto">
+            <div
+              aria-label="Filter catalog setups"
+              className="flex items-stretch divide-x divide-[#111111]"
+              role="tablist"
+            >
+              {FILTER_TABS.map((tab) => {
+                const isActive =
+                  activeTab === tab.id && activeOccasionFilter === "ALL";
+                return (
                   <button
-                    className="font-medium text-[#F3DE8A] hover:underline cursor-pointer"
+                    key={tab.id}
+                    aria-selected={isActive}
+                    className={`px-5 sm:px-6 py-4 font-mono text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
+                      isActive
+                        ? "bg-[#111111] text-white"
+                        : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
+                    }`}
+                    role="tab"
                     type="button"
-                    onClick={() => {
-                      setActiveCategory("All");
-                      setActiveBudget("all");
-                      setServiceNote(null);
-                    }}
+                    onClick={() => handleTabSelect(tab.id)}
                   >
-                    Reset filters
+                    {tab.label}
                   </button>
-                </div>
-              )}
+                );
+              })}
+            </div>
 
-              {filteredPackages.length === 0 ? (
-                <div className="rounded-2xl border border-[#7E7F9A]/35 bg-[#323347]/60 p-10 text-center space-y-3">
-                  <p className="font-display text-xl font-semibold text-[#F9F8F8]">
-                    No setups match that exact combination yet.
-                  </p>
-                  <p className="text-sm text-[#DFDFE8]">
-                    Try expanding your budget range or browse all available
-                    celebration packages.
-                  </p>
-                  <div className="pt-2">
-                    <Button
-                      className="h-10 rounded-lg bg-[#F3DE8A] px-5 text-sm font-semibold text-[#272838]"
-                      onPress={() => {
-                        setActiveCategory("All");
-                        setActiveBudget("all");
-                      }}
-                    >
-                      Show All Packages
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {filteredPackages.map((pkg) => {
-                    const isSaved = wishlist.includes(pkg.id);
-                    const discountPct = Math.round(
-                      ((pkg.mrp - pkg.price) / pkg.mrp) * 100
-                    );
-
-                    return (
-                      <article
-                        key={pkg.id}
-                        className="group flex flex-col overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347]/65 transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#F3DE8A]/50"
-                      >
-                        {/* 4:3 Crisp Setup Photo with Contrast Scrim */}
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#272838]">
-                          <Link
-                            aria-label={`View details and customize ${pkg.title}`}
-                            className="block h-full w-full"
-                            href={`/packages/${pkg.id}`}
-                          >
-                            <Image
-                              alt={pkg.imageAlt}
-                              className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                              fill
-                              referrerPolicy="no-referrer"
-                              src={pkg.image}
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-                          </Link>
-
-                          {/* Top-Right Wishlist Heart Button */}
-                          <button
-                            aria-label={
-                              isSaved
-                                ? `Remove ${pkg.title} from wishlist`
-                                : `Save ${pkg.title} to wishlist`
-                            }
-                            aria-pressed={isSaved}
-                            className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#7E7F9A]/50 bg-[#272838]/75 backdrop-blur-sm text-[#F9F8F8] transition-colors hover:border-[#F3DE8A] cursor-pointer"
-                            type="button"
-                            onClick={() => toggleWishlist(pkg.id)}
-                          >
-                            <Heart
-                              className={`h-4 w-4 transition-colors ${
-                                isSaved
-                                  ? "fill-[#EB9486] text-[#EB9486]"
-                                  : "text-[#F9F8F8]"
-                              }`}
-                            />
-                          </button>
-
-                          {/* Bottom-Left Setup Duration & Discount */}
-                          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2 text-xs text-[#F9F8F8]">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#272838]/80 border border-[#7E7F9A]/40 px-2.5 py-1 font-medium backdrop-blur-sm">
-                              <Clock className="h-3 w-3 text-[#F3DE8A]" />
-                              {pkg.duration}
-                            </span>
-                            <span className="font-mono text-[11px] font-semibold text-[#F3DE8A] tabular-nums">
-                              {discountPct}% OFF
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Card Body */}
-                        <div className="flex flex-1 flex-col p-5">
-                          <p className="text-[11px] font-medium text-[#B5B6CA]">
-                            {pkg.occasion}
-                          </p>
-                          <Link
-                            className="mt-1 text-base font-semibold leading-snug text-[#F9F8F8] hover:text-[#F3DE8A] transition-colors"
-                            href={`/packages/${pkg.id}`}
-                          >
-                            <h3>{pkg.title}</h3>
-                          </Link>
-
-                          {/* 3 Bulleted Highlights */}
-                          <ul className="mt-3.5 space-y-1.5 text-xs leading-relaxed text-[#DFDFE8] flex-1">
-                            {pkg.highlights.map((point) => (
-                              <li
-                                key={point}
-                                className="flex items-start gap-2"
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#EB9486] shrink-0"
-                                />
-                                <span>{point}</span>
-                              </li>
-                            ))}
-                          </ul>
-
-                          {/* Pricing + CTA */}
-                          <div className="mt-5 border-t border-[#7E7F9A]/25 pt-4">
-                            <div className="flex items-baseline gap-2.5 font-mono tabular-nums">
-                              <span className="text-xl font-bold text-[#F3DE8A]">
-                                {formatINR(pkg.price)}
-                              </span>
-                              <span className="text-xs text-[#B5B6CA] line-through">
-                                {formatINR(pkg.mrp)}
-                              </span>
-                            </div>
-                            <Link
-                              className="mt-3.5 flex h-10 w-full items-center justify-center rounded-xl bg-[#F3DE8A] text-sm font-semibold text-[#272838] hover:bg-[#F7E8A8] transition-colors"
-                              href={`/packages/${pkg.id}`}
-                            >
-                              View &amp; Book
-                            </Link>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
+            <div className="hidden lg:flex items-center gap-4 border-l border-[#111111] px-5 font-mono text-xs uppercase tracking-wider text-zinc-600 whitespace-nowrap shrink-0 tabular-nums">
+              <span>SHOWING {filteredSetups.length} SPECS</span>
+              {hasSecondaryQuery && (
+                <button
+                  className="font-bold text-[#FF4D00] hover:underline cursor-pointer"
+                  type="button"
+                  onClick={handleResetFilters}
+                >
+                  RESET [×]
+                </button>
               )}
             </div>
-          </section>
+          </div>
 
-          {/* 6. "How Himnts Works" (60% #272838 canvas with #323347 step cards) */}
-          <section className="border-t border-[#7E7F9A]/25 bg-[#272838] py-16 sm:py-20">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="max-w-2xl mb-10">
-                <p className="text-xs font-medium tracking-wide text-[#F3DE8A]">
-                  Zero Stress From Checkout to Reveal
-                </p>
-                <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F9F8F8]">
-                  How Himnts Works
-                </h2>
+          {/* Active Hero Query Telemetry Strip */}
+          {hasSecondaryQuery && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111111] bg-[#111111] px-6 py-3 font-mono text-xs uppercase tracking-wider text-white">
+              <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                <span className="text-[#FF4D00] font-bold">ACTIVE QUERY:</span>
+                {verifiedPincode && (
+                  <span>PINCODE {verifiedPincode} (90-MIN SLOT READY)</span>
+                )}
+                {activeOccasionFilter !== "ALL" && (
+                  <span>OCCASION: {activeOccasionFilter}</span>
+                )}
+                {activeBudgetFilter !== "ALL" && (
+                  <span>
+                    BUDGET:{" "}
+                    {
+                      BUDGET_TIERS.find((b) => b.value === activeBudgetFilter)
+                        ?.label
+                    }
+                  </span>
+                )}
+                <span className="text-zinc-400">
+                  [{filteredSetups.length} MATCHED]
+                </span>
               </div>
+              <button
+                className="font-bold text-[#FF4D00] hover:underline cursor-pointer"
+                type="button"
+                onClick={handleResetFilters}
+              >
+                CLEAR FILTER MATRIX [×]
+              </button>
+            </div>
+          )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {HOW_IT_WORKS_STEPS.map((step) => (
-                  <div
-                    key={step.number}
-                    className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347]/55 p-6 sm:p-7 flex flex-col justify-between"
-                  >
-                    <div>
-                      <span className="font-mono text-2xl font-semibold text-[#F3DE8A] tabular-nums">
-                        {step.number}
+          {/* 3-Column Bordered Product Matrix */}
+          {filteredSetups.length === 0 ? (
+            <div className="border-b border-[#111111] bg-white px-6 py-16 text-center space-y-4">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+                [0 RESULTS IN CURRENT MATRIX FILTER]
+              </p>
+              <h2 className="text-2xl font-bold uppercase tracking-tight text-[#111111]">
+                NO SETUPS MATCH THAT EXACT COMBINATION
+              </h2>
+              <p className="font-mono text-xs uppercase text-zinc-600">
+                RESET FILTERS TO INSPECT ALL DELHI NCR EXPRESS PACKAGES.
+              </p>
+              <div className="pt-2">
+                <button
+                  className="rounded-none bg-[#FF4D00] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer"
+                  type="button"
+                  onClick={handleResetFilters}
+                >
+                  RESET ALL FILTERS →
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 border-b border-[#111111] bg-[#111111] gap-[1px]">
+              {filteredSetups.map((setup) => (
+                <article
+                  key={setup.id}
+                  className="bg-white flex flex-col justify-between group rounded-none shadow-none"
+                >
+                  <div>
+                    {/* Top Spec Header */}
+                    <div className="border-b border-[#111111] px-4 py-2.5 flex items-center justify-between gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#111111] tabular-nums">
+                      <span>SKU: {setup.sku}</span>
+                      <span className="text-zinc-600">
+                        SETUP TIME: {setup.setupTime}
                       </span>
-                      <h3 className="mt-4 text-lg font-semibold text-[#F9F8F8]">
-                        {step.title}
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#DFDFE8]">
-                        {step.description}
-                      </p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
 
-          {/* 7. Real Celebrations & Customer Proof (30% #2C2D40 structural surface band) */}
-          <section
-            className="border-t border-[#7E7F9A]/25 bg-[#2C2D40] py-16 sm:py-20"
-            id="gallery"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-                <div>
-                  <p className="text-xs font-medium tracking-wide text-[#F3DE8A]">
-                    Verified Homes Across Delhi NCR
-                  </p>
-                  <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F9F8F8]">
-                    Real Celebrations &amp; Customer Proof
-                  </h2>
-                </div>
-                <p className="text-sm text-[#B5B6CA] tabular-nums">
-                  4.9 / 5 average across 1,240 verified room setups
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {TESTIMONIALS.map((review) => (
-                  <article
-                    key={review.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347]/65"
-                  >
-                    {/* Finished Room Decoration Thumbnail with Scrim */}
-                    <div className="relative aspect-[16/10] w-full overflow-hidden">
+                    {/* 4:3 Image Frame */}
+                    <Link
+                      aria-label={`Inspect full specification for ${setup.title}`}
+                      className="block aspect-[4/3] border-b border-[#111111] overflow-hidden relative bg-[#111111] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                      href={`/packages/${setup.packageSlug}`}
+                    >
                       <Image
-                        alt={review.imageAlt}
-                        className="object-cover"
+                        alt={setup.imageAlt}
+                        className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                         fill
                         referrerPolicy="no-referrer"
-                        src={review.image}
+                        src={setup.image}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-                      <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between text-xs text-[#F9F8F8]">
-                        <span className="font-medium">{review.occasion}</span>
-                        <span
-                          aria-label={`${review.rating} out of 5 stars`}
-                          className="inline-flex items-center gap-0.5 text-[#F3DE8A]"
+                      <span className="absolute bottom-0 left-0 bg-[#111111] text-white font-mono text-xs font-semibold uppercase tracking-wider px-2.5 py-1.5 rounded-none">
+                        {setup.photoTag}
+                      </span>
+                    </Link>
+
+                    {/* Title & Technical Inclusions */}
+                    <div className="p-5 space-y-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <Link
+                          className="text-xl font-bold uppercase tracking-tight leading-tight text-[#111111] hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                          href={`/packages/${setup.packageSlug}`}
                         >
-                          {Array.from({ length: review.rating }).map((_, i) => (
-                            <Star
-                              key={i}
-                              className="h-3.5 w-3.5 fill-[#F3DE8A] text-[#F3DE8A]"
-                            />
-                          ))}
-                        </span>
+                          <h2>{setup.title}</h2>
+                        </Link>
+                        <Link
+                          aria-label={`Open full customizer for ${setup.title}`}
+                          className="shrink-0 p-1 text-zinc-500 hover:text-[#FF4D00] transition-colors"
+                          href={`/packages/${setup.packageSlug}`}
+                        >
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
                       </div>
-                    </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-6">
-                      <p className="text-sm leading-relaxed text-[#F9F8F8]">
-                        &ldquo;{review.quote}&rdquo;
-                      </p>
-
-                      <div className="mt-5 flex items-center justify-between border-t border-[#7E7F9A]/25 pt-4 text-xs">
-                        <div>
-                          <p className="font-semibold text-[#F9F8F8]">
-                            {review.name}
-                          </p>
-                          <p className="text-[#B5B6CA] mt-0.5">
-                            {review.neighborhood}
-                          </p>
-                        </div>
-                        <span className="text-[#F3DE8A] font-medium">
-                          Verified Buyer
-                        </span>
-                      </div>
+                      <ul className="text-xs font-mono text-zinc-600 grid grid-cols-2 gap-x-2 gap-y-1.5">
+                        {setup.specs.map((spec) => (
+                          <li key={spec} className="truncate">
+                            • {spec}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  </article>
-                ))}
-              </div>
+                  </div>
+
+                  {/* Bottom Price & Action Footer */}
+                  <div className="border-t border-[#111111] grid grid-cols-2 divide-x divide-[#111111]">
+                    <div className="px-4 py-3.5 flex items-baseline gap-2 bg-white tabular-nums">
+                      <span className="font-mono text-lg font-bold text-[#111111]">
+                        {formatINR(setup.price)}
+                      </span>
+                      <del className="font-mono text-xs text-zinc-400">
+                        {formatINR(setup.mrp)}
+                      </del>
+                    </div>
+                    <button
+                      className="rounded-none bg-[#F9F9F8] px-4 py-3.5 text-[#111111] group-hover:bg-[#FF4D00] group-hover:text-white hover:bg-[#FF4D00] hover:text-white font-mono text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                      type="button"
+                      onClick={() => openConfigureModal(setup)}
+                    >
+                      CONFIGURE +
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
-          </section>
-        </main>
+          )}
+        </section>
 
-        {/* Mobile-Only Sticky Bottom Bar (compact <= 60px) */}
-        <div className="fixed bottom-0 inset-x-0 z-40 border-t border-[#7E7F9A]/30 bg-[#272838]/95 px-4 py-2.5 backdrop-blur-md md:hidden">
-          <div className="flex items-center gap-3">
-            <a
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#7E7F9A]/45 bg-[#323347] text-sm font-semibold text-[#F9F8F8] whitespace-nowrap"
-              href="https://wa.me/919810000000?text=Hi%20Himnts!%20I%20want%20to%20book%20a%20setup."
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <MessageCircle className="h-4 w-4 text-[#F3DE8A]" />
-              <span>WhatsApp Us</span>
-            </a>
-            <button
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F3DE8A] text-sm font-semibold text-[#272838] whitespace-nowrap cursor-pointer"
-              type="button"
-              onClick={() => scrollToSection("packages")}
-            >
-              <span>Browse Packages</span>
-            </button>
+        {/* 5. OPERATIONAL PROTOCOL STRIP (3-STEP EXECUTION) */}
+        <section
+          aria-label="Operational execution protocol"
+          className="border-b border-[#111111] bg-[#F9F9F8]"
+        >
+          <div className="border-b border-[#111111] px-6 py-3 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider">
+            <span>[SYS.02 // EXECUTION PROTOCOL]</span>
+            <span className="text-zinc-600">3-STAGE STANDARD OPERATING PROCEDURE</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#111111]">
+            {PROTOCOL_STEPS.map((step) => (
+              <div
+                key={step.code}
+                className="p-6 sm:p-8 flex flex-col justify-between gap-4 bg-[#F9F9F8]"
+              >
+                <div className="space-y-3">
+                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+                    {step.code}
+                  </p>
+                  <h2 className="text-xl font-bold uppercase tracking-tight text-[#111111]">
+                    {step.title}
+                  </h2>
+                  <p className="text-sm leading-relaxed text-zinc-700">
+                    {step.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* 6. ARCHITECTURAL 4-COLUMN BORDERED FOOTER */}
+      <footer className="bg-[#111111] text-white">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 border-b border-zinc-800">
+          {/* Col 1: Brand Manifesto */}
+          <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 w-5 items-center justify-center border border-white bg-[#111111]"
+                >
+                  <span className="h-2 w-2 bg-[#FF4D00]" />
+                </span>
+                <span className="font-mono text-sm font-bold uppercase tracking-wider">
+                  HIMNTS // DECOR
+                </span>
+              </div>
+              <p className="text-sm leading-relaxed text-zinc-300">
+                Architectural event styling and balloon installations engineered
+                for punctuality, zero wall damage, and fixed upfront pricing
+                across Delhi NCR.
+              </p>
+            </div>
+            <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+              STUDIO: PLOT 14, SECTOR 12 DWARKA, NEW DELHI 110075
+            </div>
+          </div>
+
+          {/* Col 2: Service Pincodes */}
+          <div className="p-6 sm:p-8 space-y-4">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+              SERVICE PINCODES // NCR
+            </h2>
+            <ul className="space-y-2.5 font-mono text-xs tabular-nums">
+              {NCR_PINCODES.map((hub) => (
+                <li
+                  key={hub.zone}
+                  className="flex flex-col border-b border-zinc-800 pb-2 last:border-b-0 last:pb-0"
+                >
+                  <span className="font-bold text-white">{hub.zone}</span>
+                  <span className="text-zinc-400">{hub.codes}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Col 3: Policies */}
+          <div className="p-6 sm:p-8 space-y-4">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+              POLICIES &amp; GUARANTEES
+            </h2>
+            <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/policies#cancellation"
+                >
+                  <span>CANCELLATION</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/policies#wall-safety"
+                >
+                  <span>WALL-SAFE GUARANTEE</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/policies#prop-rentals"
+                >
+                  <span>RENTED PROP PICKUP</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/policies#service-areas"
+                >
+                  <span>FULL COVERAGE MAP</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-400 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/admin/login"
+                >
+                  <span>ADMIN CONSOLE</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: Direct WhatsApp Dispatch */}
+          <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+                DIRECT DISPATCH DESK
+              </h2>
+              <p className="font-mono text-sm font-bold text-white tabular-nums">
+                +91 98100 00000
+              </p>
+              <p className="font-mono text-xs text-zinc-400 uppercase">
+                OPERATIONAL DAILY · 08:00 – 23:00 IST
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <a
+                className="flex w-full items-center justify-between rounded-none bg-[#FF4D00] px-4 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-[#111111] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href={whatsappDirectUrl}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <span>WHATSAPP DISPATCH</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <button
+                className="flex w-full items-center justify-between rounded-none border border-zinc-700 bg-transparent px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-white hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                type="button"
+                onClick={() => openTrackModal()}
+              >
+                <span>TRACK ORDER ID</span>
+                <span>[↗]</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Interactive Modals */}
-        <BookingModal
-          key={bookingModalState.instanceKey}
-          initialArea={finderPincode}
-          initialPackage={bookingModalState.pkg}
-          isOpen={bookingModalState.open}
-          selectedCity={selectedCity}
-          onBookingConfirmed={(newOrder) => {
-            setOrders((prev) => ({ ...prev, [newOrder.id]: newOrder }));
-          }}
-          onClose={() =>
-            setBookingModalState((prev) => ({ ...prev, open: false }))
-          }
-          onTrackCreatedOrder={(orderId) => {
-            setBookingModalState((prev) => ({ ...prev, open: false }));
-            openTrackOrder(orderId);
-          }}
-        />
+        {/* Bottom Copyright Bar */}
+        <div className="px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+          <span>
+            © {new Date().getFullYear()} HIMNTS CELEBRATIONS PVT. LTD.
+          </span>
+          <span>UPI · CARDS · ₹499 ADVANCE LOCK · ZERO HIDDEN FEES</span>
+        </div>
+      </footer>
 
-        <TrackOrderModal
-          key={trackModalState.instanceKey}
-          initialOrderId={trackModalState.orderId}
-          isOpen={trackModalState.open}
-          orders={orders}
-          onClose={() =>
-            setTrackModalState((prev) => ({ ...prev, open: false }))
-          }
-        />
+      {/* MOBILE-ONLY STICKY BOTTOM ACTION BAR */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 border-t-2 border-[#111111]">
+        <a
+          className="flex items-center justify-center rounded-none bg-white py-4 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] border-r border-[#111111] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+          href={whatsappDirectUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          WHATSAPP QUOTE
+        </a>
+        <button
+          className="flex items-center justify-center rounded-none bg-[#FF4D00] py-4 font-mono text-xs font-bold uppercase tracking-wider text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={() => openConfigureModal(null)}
+        >
+          BOOK NOW
+        </button>
       </div>
-    </MotionConfig>
+
+      {/* ZERO-RADIUS SWISS MODALS */}
+      <SwissBookingModal
+        key={bookingModal.key}
+        initialPincode={verifiedPincode || pincodeInput}
+        initialSetup={bookingModal.setup}
+        isOpen={bookingModal.open}
+        onBookingConfirmed={(newOrder) => {
+          setOrders((prev) => ({ ...prev, [newOrder.id]: newOrder }));
+        }}
+        onClose={() => setBookingModal((prev) => ({ ...prev, open: false }))}
+        onOpenTrack={(id) => {
+          setBookingModal((prev) => ({ ...prev, open: false }));
+          openTrackModal(id);
+        }}
+      />
+
+      <SwissTrackModal
+        key={trackModal.key}
+        initialOrderId={trackModal.orderId}
+        isOpen={trackModal.open}
+        orders={orders}
+        onClose={() => setTrackModal((prev) => ({ ...prev, open: false }))}
+      />
+    </div>
   );
 }
