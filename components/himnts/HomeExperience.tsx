@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import {
+  HERO_IMAGE,
   INITIAL_TRACKED_ORDERS,
   SWISS_CATALOG,
   formatINR,
@@ -34,14 +35,6 @@ const HEADER_LINKS: {
   { code: "02.", label: "ANNIVERSARIES", occasion: "ANNIVERSARY" },
   { code: "03.", label: "BABY WELCOME", occasion: "WELCOME BABY" },
   { code: "04.", label: "CUSTOM", occasion: "CUSTOM" },
-];
-
-const HERO_OCCASION_OPTIONS: Exclude<SwissOccasionKey, "CUSTOM">[] = [
-  "BIRTHDAY",
-  "ANNIVERSARY",
-  "WELCOME BABY",
-  "PROPOSAL",
-  "FESTIVE",
 ];
 
 const BUDGET_TIERS: { value: Exclude<SwissBudgetTier, "ALL">; label: string }[] = [
@@ -97,13 +90,6 @@ function matchesBudgetTier(price: number, tier: SwissBudgetTier): boolean {
 export function HomeExperience() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Hero Command Matrix Form State
-  const [pincodeInput, setPincodeInput] = useState("");
-  const [selectedOccasionInput, setSelectedOccasionInput] =
-    useState<Exclude<SwissOccasionKey, "CUSTOM">>("BIRTHDAY");
-  const [selectedBudgetInput, setSelectedBudgetInput] =
-    useState<SwissBudgetTier>("ALL");
-
   // Active Catalog Filters
   const [activeTab, setActiveTab] = useState<SwissFilterTab>("ALL");
   const [activeOccasionFilter, setActiveOccasionFilter] = useState<
@@ -111,7 +97,6 @@ export function HomeExperience() {
   >("ALL");
   const [activeBudgetFilter, setActiveBudgetFilter] =
     useState<SwissBudgetTier>("ALL");
-  const [verifiedPincode, setVerifiedPincode] = useState<string | null>(null);
 
   // Modals & Live Order State
   const [orders, setOrders] = useState<Record<string, TrackedOrder>>(
@@ -150,21 +135,10 @@ export function HomeExperience() {
     setActiveBudgetFilter("ALL");
   };
 
-  const handleMatrixSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanPin = pincodeInput.replace(/\D/g, "").slice(0, 6);
-    setVerifiedPincode(cleanPin.length === 6 ? cleanPin : null);
-    setActiveTab("ALL");
-    setActiveOccasionFilter(selectedOccasionInput);
-    setActiveBudgetFilter(selectedBudgetInput);
-    scrollToCatalog();
-  };
-
   const handleResetFilters = () => {
     setActiveTab("ALL");
     setActiveOccasionFilter("ALL");
     setActiveBudgetFilter("ALL");
-    setVerifiedPincode(null);
   };
 
   const openConfigureModal = (setup: SwissSetupSpec | null) => {
@@ -182,14 +156,6 @@ export function HomeExperience() {
       key: prev.key + 1,
     }));
   };
-
-  const cleanLivePincode = pincodeInput.replace(/\D/g, "");
-  const livePincodeStatus =
-    cleanLivePincode.length === 6
-      ? /^(11|12|20)/.test(cleanLivePincode)
-        ? "90-MIN EXPRESS ELIGIBLE"
-        : "NEXT-DAY SCHEDULED SLOT"
-      : null;
 
   const filteredSetups = useMemo(() => {
     return SWISS_CATALOG.filter((item) => {
@@ -214,15 +180,14 @@ export function HomeExperience() {
   }, [activeTab, activeOccasionFilter, activeBudgetFilter]);
 
   const hasSecondaryQuery =
-    activeOccasionFilter !== "ALL" ||
-    activeBudgetFilter !== "ALL" ||
-    verifiedPincode !== null;
+    activeOccasionFilter !== "ALL" || activeBudgetFilter !== "ALL";
 
   const whatsappDirectUrl = `https://wa.me/919810000000?text=${encodeURIComponent(
-    `Hi Himnts Dispatch! Looking for a ${selectedOccasionInput} setup${
-      verifiedPincode ? ` in pincode ${verifiedPincode}` : " in Delhi NCR"
-    }.`
+    "Hi Himnts Dispatch! Looking for a same-day event decoration setup in Delhi NCR."
   )}`;
+
+  const heroFeaturedSetup =
+    SWISS_CATALOG.find((item) => item.id === "swiss-108") ?? SWISS_CATALOG[0];
 
   return (
     <div
@@ -354,26 +319,43 @@ export function HomeExperience() {
       </header>
 
       <main>
-        {/* 3. HERO SECTION — TRANSACTIONAL COMMAND MATRIX */}
+        {/* 3. HERO SECTION — EDITORIAL SPLIT (LEFT: COPY + SPEC STRIP, RIGHT: IMAGE) */}
         <section
-          aria-label="Instant availability and quote command matrix"
+          aria-label="Same-day event decoration overview"
           className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]"
         >
-          {/* Left 7 Columns */}
-          <div className="lg:col-span-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#111111] bg-[#F9F9F8]">
-            <div className="p-6 sm:p-10 lg:p-12 space-y-6">
+          {/* Left 6 Columns: Headline, Actions & Architectural Spec Strip */}
+          <div className="lg:col-span-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#111111] bg-[#F9F9F8]">
+            <div className="p-6 sm:p-10 lg:p-12 space-y-6 my-auto">
               <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
                 [SYS.01 // SAME-DAY EVENT STYLING]
               </p>
 
-              <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-[0.95] uppercase text-[#111111] text-balance max-w-3xl">
-                PRECISION EVENT DECORATION. DELIVERED IN 90 MINS.
+              <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-black tracking-tighter leading-[0.95] uppercase text-[#111111] text-balance max-w-2xl">
+                PRECISION EVENT DECORATION. DELIVERED IN 90 MIN.
               </h1>
 
-              <p className="max-w-xl text-base sm:text-lg leading-relaxed text-zinc-700 font-medium">
+              <p className="max-w-lg text-base sm:text-lg leading-relaxed text-zinc-700 font-medium">
                 Fixed transparent pricing. Wall-safe installation. Zero hidden
                 charges across Delhi NCR.
               </p>
+
+              <div className="flex flex-wrap items-stretch gap-3 pt-2">
+                <button
+                  className="rounded-none bg-[#FF4D00] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  type="button"
+                  onClick={() => openConfigureModal(null)}
+                >
+                  BOOK EXPRESS SETUP →
+                </button>
+                <button
+                  className="rounded-none border border-[#111111] bg-white px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  type="button"
+                  onClick={scrollToCatalog}
+                >
+                  EXPLORE CATALOG
+                </button>
+              </div>
             </div>
 
             {/* Bottom Architectural Spec Strip inside Left Hero Column */}
@@ -405,131 +387,41 @@ export function HomeExperience() {
             </div>
           </div>
 
-          {/* Right 5 Columns — Quote Matrix */}
-          <div className="lg:col-span-5 bg-white flex flex-col justify-between">
-            <div className="border-b border-[#111111] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider bg-[#111111] text-white flex items-center justify-between gap-2">
-              <span>INSTANT AVAILABILITY &amp; QUOTE MATRIX</span>
-              <span className="text-[#FF4D00] tabular-nums">NCR // LIVE</span>
+          {/* Right 6 Columns: Full-Bleed Architectural Hero Image Showcase */}
+          <div className="lg:col-span-6 relative min-h-[300px] sm:min-h-[380px] lg:min-h-[480px] bg-[#111111] overflow-hidden group">
+            <Image
+              alt={HERO_IMAGE.alt}
+              className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+              fill
+              priority
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              src={HERO_IMAGE.src}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-[#111111]/15 to-transparent"
+            />
+
+            {/* Top-left Swiss Installation Badge */}
+            <div className="absolute top-0 left-0 border-r border-b border-[#111111] bg-[#111111]/95 px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="text-[#FF4D00] mr-1.5">●</span>
+              FEATURED // {heroFeaturedSetup.sku} · {heroFeaturedSetup.title}
             </div>
 
-            <form
-              className="flex-1 flex flex-col justify-between divide-y divide-[#111111]"
-              onSubmit={handleMatrixSubmit}
-            >
-              {/* Row 1: Pincode Input */}
-              <div className="px-6 py-5">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <label
-                    className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500"
-                    htmlFor="matrix-pincode"
-                  >
-                    01 // SERVICE PINCODE
-                  </label>
-                  {livePincodeStatus && (
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00]">
-                      {livePincodeStatus}
-                    </span>
-                  )}
-                </div>
-                <input
-                  className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-4 py-3 font-mono text-sm font-semibold uppercase tracking-wider text-[#111111] placeholder:text-zinc-400 tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  id="matrix-pincode"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="ENTER PINCODE (E.G. 110075)"
-                  type="text"
-                  value={pincodeInput}
-                  onChange={(e) =>
-                    setPincodeInput(
-                      e.target.value.replace(/\D/g, "").slice(0, 6)
-                    )
-                  }
-                />
-              </div>
-
-              {/* Row 2: Occasion Select */}
-              <div className="px-6 py-5">
-                <label
-                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2"
-                  htmlFor="matrix-occasion"
-                >
-                  02 // OCCASION TYPE
-                </label>
-                <select
-                  className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-4 py-3 font-mono text-sm font-bold uppercase tracking-wider text-[#111111] cursor-pointer focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  id="matrix-occasion"
-                  value={selectedOccasionInput}
-                  onChange={(e) =>
-                    setSelectedOccasionInput(
-                      e.target.value as Exclude<SwissOccasionKey, "CUSTOM">
-                    )
-                  }
-                >
-                  {HERO_OCCASION_OPTIONS.map((occ) => (
-                    <option key={occ} value={occ}>
-                      {occ}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Row 3: Budget Tier Toggle */}
-              <div className="px-6 py-5">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    03 // BUDGET TIER
-                  </span>
-                  {selectedBudgetInput !== "ALL" && (
-                    <button
-                      className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] hover:underline cursor-pointer"
-                      type="button"
-                      onClick={() => setSelectedBudgetInput("ALL")}
-                    >
-                      CLEAR
-                    </button>
-                  )}
-                </div>
-                <div
-                  aria-label="Select budget tier"
-                  className="grid grid-cols-3 border border-[#111111] divide-x divide-[#111111]"
-                  role="group"
-                >
-                  {BUDGET_TIERS.map((tier) => {
-                    const active = selectedBudgetInput === tier.value;
-                    return (
-                      <button
-                        key={tier.value}
-                        aria-pressed={active}
-                        className={`py-3 px-2 font-mono text-xs font-bold uppercase tracking-wider tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
-                          active
-                            ? "bg-[#111111] text-white"
-                            : "bg-[#F9F9F8] text-[#111111] hover:bg-white"
-                        }`}
-                        type="button"
-                        onClick={() =>
-                          setSelectedBudgetInput((prev) =>
-                            prev === tier.value ? "ALL" : tier.value
-                          )
-                        }
-                      >
-                        {tier.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Row 4: Full-Bleed Vermilion Submit Block */}
-              <div>
-                <button
-                  className="w-full rounded-none bg-[#FF4D00] px-6 py-5 font-mono text-sm font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors flex items-center justify-between cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
-                  type="submit"
-                >
-                  <span>FIND AVAILABLE SETUPS</span>
-                  <span>[→]</span>
-                </button>
-              </div>
-            </form>
+            {/* Bottom Architectural Caption Strip */}
+            <div className="absolute inset-x-0 bottom-0 border-t border-white/20 bg-[#111111]/90 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-white">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-200 tabular-nums">
+                {formatINR(heroFeaturedSetup.price)} ALL-INCLUSIVE ·{" "}
+                {heroFeaturedSetup.setupTime} EXPRESS SETUP
+              </span>
+              <Link
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href={`/packages/${heroFeaturedSetup.packageSlug}`}
+              >
+                <span>INSPECT SPEC</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -583,9 +475,6 @@ export function HomeExperience() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111111] bg-[#111111] px-6 py-3 font-mono text-xs uppercase tracking-wider text-white">
               <div className="flex flex-wrap items-center gap-4 tabular-nums">
                 <span className="text-[#FF4D00] font-bold">ACTIVE QUERY:</span>
-                {verifiedPincode && (
-                  <span>PINCODE {verifiedPincode} (90-MIN SLOT READY)</span>
-                )}
                 {activeOccasionFilter !== "ALL" && (
                   <span>OCCASION: {activeOccasionFilter}</span>
                 )}
@@ -937,8 +826,8 @@ export function HomeExperience() {
 
       {/* ZERO-RADIUS SWISS MODALS */}
       <SwissBookingModal
-        key={bookingModal.key}
-        initialPincode={verifiedPincode || pincodeInput}
+        key={`booking-${bookingModal.key}`}
+        initialPincode="110075"
         initialSetup={bookingModal.setup}
         isOpen={bookingModal.open}
         onBookingConfirmed={(newOrder) => {
@@ -952,7 +841,7 @@ export function HomeExperience() {
       />
 
       <SwissTrackModal
-        key={trackModal.key}
+        key={`track-${trackModal.key}`}
         initialOrderId={trackModal.orderId}
         isOpen={trackModal.open}
         orders={orders}
