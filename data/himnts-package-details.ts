@@ -18,7 +18,7 @@ import { TRENDING_PACKAGES, type DecorPackage } from "@/data/himnts-catalog";
 
 export interface GalleryImage {
   id: string;
-  src: StaticImageData;
+  src: StaticImageData | string;
   alt: string;
   caption: string;
 }

@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -14,6 +15,7 @@ interface RoleAuthContextValue {
   token: string | null;
   user: PublicRoleAccount | null;
   expiresAt: string | null;
+  authLoading: boolean;
   isAuthenticated: boolean;
   loginWithRole: (
     expectedRole: UserRole,
@@ -24,19 +26,44 @@ interface RoleAuthContextValue {
     name: string;
     email: string;
     password: string;
-    phone?: string;
+    phone: string;
   }) => Promise<{ ok: boolean; user?: PublicRoleAccount; error?: string }>;
   logout: () => Promise<void>;
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
+  updateSessionUser: (nextUser: PublicRoleAccount, nextToken?: string) => void;
 }
 
 const RoleAuthContext = createContext<RoleAuthContextValue | null>(null);
 
 export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
-  // Bearer token is stored strictly in JS/React memory (never localStorage or sessionStorage)
+  // Bearer token lives in memory; HttpOnly session cookie restores user/worker sessions across reloads
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<PublicRoleAccount | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/role/status?role=any", {
+      cache: "no-store",
+      credentials: "same-origin",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.authenticated && data.user) {
+          setUser(data.user as PublicRoleAccount);
+          setExpiresAt(data.expiresAt ?? null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loginWithRole = useCallback(
     async (expectedRole: UserRole, email: string, password: string) => {
@@ -44,13 +71,14 @@ export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch("/api/auth/role/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify({ expectedRole, email, password }),
         });
         const data = await res.json();
         if (!res.ok) {
           return { ok: false, error: data.error || "Sign in failed." };
         }
-        setToken(data.token);
+        setToken(data.token ?? null);
         setUser(data.user);
         setExpiresAt(data.expiresAt ?? null);
         return { ok: true, user: data.user as PublicRoleAccount };
@@ -69,19 +97,20 @@ export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
       name: string;
       email: string;
       password: string;
-      phone?: string;
+      phone: string;
     }) => {
       try {
         const res = await fetch("/api/auth/role/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!res.ok) {
           return { ok: false, error: data.error || "Registration failed." };
         }
-        setToken(data.token);
+        setToken(data.token ?? null);
         setUser(data.user);
         setExpiresAt(data.expiresAt ?? null);
         return { ok: true, user: data.user as PublicRoleAccount };
@@ -100,15 +129,16 @@ export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setUser(null);
     setExpiresAt(null);
-    if (activeToken) {
-      try {
-        await fetch("/api/auth/role/logout", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${activeToken}` },
-        });
-      } catch {
-        // Client memory already cleared
-      }
+    try {
+      await fetch("/api/auth/role/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: activeToken
+          ? { Authorization: `Bearer ${activeToken}` }
+          : undefined,
+      });
+    } catch {
+      // Client state already cleared
     }
   }, [token]);
 
@@ -124,6 +154,7 @@ export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch(input, {
         ...init,
         headers,
+        credentials: "same-origin",
         cache: "no-store",
       });
       if (res.status === 401) {
@@ -136,18 +167,40 @@ export function RoleAuthProvider({ children }: { children: React.ReactNode }) {
     [token]
   );
 
+  const updateSessionUser = useCallback(
+    (nextUser: PublicRoleAccount, nextToken?: string) => {
+      setUser(nextUser);
+      if (nextToken) {
+        setToken(nextToken);
+      }
+    },
+    []
+  );
+
   const value = useMemo<RoleAuthContextValue>(
     () => ({
       token,
       user,
       expiresAt,
-      isAuthenticated: Boolean(token && user),
+      authLoading,
+      isAuthenticated: Boolean(user),
       loginWithRole,
       registerUser,
       logout,
       authFetch,
+      updateSessionUser,
     }),
-    [token, user, expiresAt, loginWithRole, registerUser, logout, authFetch]
+    [
+      token,
+      user,
+      expiresAt,
+      authLoading,
+      loginWithRole,
+      registerUser,
+      logout,
+      authFetch,
+      updateSessionUser,
+    ]
   );
 
   return (

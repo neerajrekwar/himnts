@@ -4,6 +4,12 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import type { Booking } from "@/types/booking";
+import {
+  EMERGENCY_BOOKING_FEE,
+  getDefaultScheduledDate,
+  getIstDateString,
+  isTimeStringUpcomingForDate,
+} from "@/lib/booking-slots";
 
 const PACKAGES = [
   "ROSE GOLD CHROME ARCH (₹2,499)",
@@ -14,26 +20,41 @@ const PACKAGES = [
 ];
 
 export default function BookingForm() {
-  const [form, setForm] = useState<Booking>({
+  const [form, setForm] = useState<Booking>(() => ({
     name: "",
     email: "",
-    date: "",
-    time: "",
+    date: getDefaultScheduledDate(),
+    time: "14:00",
     packageName: PACKAGES[0],
-  });
+  }));
+  const [isEmergency, setIsEmergency] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+
+  const todayStr = getIstDateString(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
     setIsError(false);
 
+    if (!isEmergency && !isTimeStringUpcomingForDate(form.time, form.date)) {
+      setIsError(true);
+      setMessage(
+        `SELECTED TIME HAS ALREADY PASSED FOR TODAY. PICK A FUTURE TIME OR ENABLE EMERGENCY PRIORITY (+₹${EMERGENCY_BOOKING_FEE}).`
+      );
+      return;
+    }
+
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          isEmergency,
+          emergencyFee: isEmergency ? EMERGENCY_BOOKING_FEE : 0,
+        }),
       });
 
       const data = await res.json();
@@ -42,10 +63,11 @@ export default function BookingForm() {
         setForm({
           name: "",
           email: "",
-          date: "",
-          time: "",
+          date: getDefaultScheduledDate(),
+          time: "14:00",
           packageName: PACKAGES[0],
         });
+        setIsEmergency(false);
       } else {
         setIsError(true);
         setMessage(data.error || "UNABLE TO QUEUE BOOKING.");
@@ -92,6 +114,34 @@ export default function BookingForm() {
           />
         </label>
 
+        <div className="p-4 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase text-zinc-600">
+            {isEmergency
+              ? `EMERGENCY PRIORITY (+₹${EMERGENCY_BOOKING_FEE})`
+              : "STANDARD SCHEDULE (BASE STARTS TOMORROW)"}
+          </span>
+          <button
+            aria-pressed={isEmergency}
+            className={`px-2.5 py-1 border border-[#111111] font-mono text-[10px] font-bold uppercase cursor-pointer ${
+              isEmergency
+                ? "bg-[#FF4D00] text-white"
+                : "bg-white text-[#111111] hover:bg-[#111111] hover:text-white"
+            }`}
+            type="button"
+            onClick={() => {
+              const next = !isEmergency;
+              setIsEmergency(next);
+              if (next) {
+                setForm((prev) => ({ ...prev, date: todayStr }));
+              }
+            }}
+          >
+            {isEmergency
+              ? "STANDARD MODE"
+              : `EMERGENCY (+₹${EMERGENCY_BOOKING_FEE})`}
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#111111]">
           <label className="block p-5">
             <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -99,6 +149,7 @@ export default function BookingForm() {
             </span>
             <input
               className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-3.5 py-2.5 font-mono text-xs text-[#111111] tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+              min={isEmergency ? todayStr : getDefaultScheduledDate()}
               required
               type="date"
               value={form.date}
@@ -107,7 +158,7 @@ export default function BookingForm() {
           </label>
           <label className="block p-5">
             <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-              04 // ARRIVAL TIME
+              04 // {isEmergency ? "EMERGENCY ARRIVAL TIME" : "ARRIVAL TIME"}
             </span>
             <input
               className="w-full rounded-none border border-[#111111] bg-[#F9F9F8] px-3.5 py-2.5 font-mono text-xs text-[#111111] tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-[#FF4D00]"

@@ -39,7 +39,7 @@ export interface DecorPackage {
   price: number;
   mrp: number;
   highlights: [string, string, string];
-  image: StaticImageData;
+  image: StaticImageData | string;
   imageAlt: string;
 }
 
@@ -402,7 +402,7 @@ export interface SwissSetupSpec {
   isExpress90: boolean;
   isCandlelight: boolean;
   isCustomNeon: boolean;
-  image: StaticImageData;
+  image: StaticImageData | string;
   imageAlt: string;
 }
 

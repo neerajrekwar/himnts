@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { extractBearerToken, revokeSessionToken } from "@/lib/admin-auth";
+import {
+  clearRoleSessionCookie,
+  extractBearerToken,
+  extractRoleToken,
+  revokeSessionToken,
+} from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
-  const token = extractBearerToken(req);
-  if (token) {
-    revokeSessionToken(token);
+  const bearerToken = extractBearerToken(req);
+  const roleToken = extractRoleToken(req);
+
+  if (bearerToken) {
+    revokeSessionToken(bearerToken);
   }
-  return NextResponse.json({ ok: true });
+  if (roleToken && roleToken !== bearerToken) {
+    revokeSessionToken(roleToken);
+  }
+
+  const response = NextResponse.json({ ok: true });
+  clearRoleSessionCookie(response);
+  return response;
 }

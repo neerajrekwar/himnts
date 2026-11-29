@@ -2,26 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   extractBearerToken,
+  extractRoleToken,
   isValidUserRole,
   verifyRoleSessionToken,
 } from "@/lib/admin-auth";
-import type { UserRole } from "@/lib/admin-types";
+import { deriveAccountUsername } from "@/lib/user-portal";
 
 export async function GET(req: NextRequest) {
-  const roleParam = req.nextUrl.searchParams.get("role") || "user";
-  const role: UserRole = isValidUserRole(roleParam) ? roleParam : "user";
+  const roleParam = req.nextUrl.searchParams.get("role") || "any";
 
-  const token = extractBearerToken(req);
+  const token =
+    roleParam === "admin"
+      ? extractBearerToken(req)
+      : extractRoleToken(req);
   const session = token ? verifyRoleSessionToken(token) : null;
-  const matchedSession = session && session.role === role ? session : null;
+
+  const matchedSession =
+    session &&
+    (roleParam === "any"
+      ? session.role === "user" || session.role === "worker"
+      : isValidUserRole(roleParam) && session.role === roleParam)
+      ? session
+      : null;
 
   return NextResponse.json({
-    role,
+    role: matchedSession?.role ?? null,
     authenticated: Boolean(matchedSession),
     user: matchedSession
       ? {
           id: matchedSession.accountId,
           email: matchedSession.sub,
+          username: deriveAccountUsername(
+            matchedSession.name,
+            matchedSession.sub,
+            matchedSession.username
+          ),
           name: matchedSession.name,
           role: matchedSession.role,
           crewName: matchedSession.crewName || "",

@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Check,
+  ExternalLink,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Search,
@@ -19,52 +23,19 @@ import type {
 } from "@/lib/admin-types";
 import { useAdminAuth } from "@/components/himnts/admin/AdminAuthContext";
 
-interface PackageFormState {
-  id?: string;
-  title: string;
-  slug: string;
-  categoryId: string;
-  price: string;
-  mrp: string;
-  duration: string;
-  spaceRequired: string;
-  highlightsText: string;
-  description: string;
-  status: PackageStatus;
-  isFeatured: boolean;
-  sameDayEligible: boolean;
-}
-
-const EMPTY_FORM: PackageFormState = {
-  title: "",
-  slug: "",
-  categoryId: "cat-birthday",
-  price: "2499",
-  mrp: "3200",
-  duration: "60–75 mins",
-  spaceRequired: "8ft x 8ft wall",
-  highlightsText:
-    "150 Metallic & Chrome Balloons\nWarm LED Backdrop Lighting\nWall-Safe 3M Adhesive Guarantee",
-  description: "",
-  status: "Active",
-  isFeatured: false,
-  sameDayEligible: true,
-};
-
 export function PackagesManager() {
   const { adminFetch } = useAdminAuth();
+  const searchParams = useSearchParams();
+  const savedBanner = searchParams.get("saved");
+
   const [items, setItems] = useState<AdminPackage[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"All" | PackageStatus>("All");
-
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [form, setForm] = useState<PackageFormState>(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [dismissSaved, setDismissSaved] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminPackage | null>(null);
 
   const loadData = useCallback(async () => {
@@ -101,7 +72,8 @@ export function PackagesManager() {
         !q ||
         pkg.title.toLowerCase().includes(q) ||
         pkg.categoryName.toLowerCase().includes(q) ||
-        pkg.slug.toLowerCase().includes(q);
+        pkg.slug.toLowerCase().includes(q) ||
+        (pkg.sku ?? "").toLowerCase().includes(q);
       const matchesCat =
         categoryFilter === "all" || pkg.categoryId === categoryFilter;
       const matchesStatus =
@@ -109,79 +81,6 @@ export function PackagesManager() {
       return matchesQ && matchesCat && matchesStatus;
     });
   }, [items, search, categoryFilter, statusFilter]);
-
-  const openCreate = () => {
-    setForm({
-      ...EMPTY_FORM,
-      categoryId: categories[0]?.id ?? "cat-birthday",
-    });
-    setError("");
-    setDrawerOpen(true);
-  };
-
-  const openEdit = (pkg: AdminPackage) => {
-    setForm({
-      id: pkg.id,
-      title: pkg.title,
-      slug: pkg.slug,
-      categoryId: pkg.categoryId,
-      price: String(pkg.price),
-      mrp: String(pkg.mrp),
-      duration: pkg.duration,
-      spaceRequired: pkg.spaceRequired,
-      highlightsText: pkg.highlights.join("\n"),
-      description: pkg.description,
-      status: pkg.status,
-      isFeatured: pkg.isFeatured,
-      sameDayEligible: pkg.sameDayEligible,
-    });
-    setError("");
-    setDrawerOpen(true);
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setSaving(true);
-    try {
-      const payload = {
-        id: form.id,
-        title: form.title,
-        slug: form.slug,
-        categoryId: form.categoryId,
-        price: Number(form.price),
-        mrp: Number(form.mrp),
-        duration: form.duration,
-        spaceRequired: form.spaceRequired,
-        highlights: form.highlightsText
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean),
-        description: form.description,
-        status: form.status,
-        isFeatured: form.isFeatured,
-        sameDayEligible: form.sameDayEligible,
-      };
-      const res = await adminFetch("/api/admin/resources/packages", {
-        method: form.id ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Failed to save package.");
-        return;
-      }
-      setDrawerOpen(false);
-      setFeedback(
-        form.id
-          ? `Updated "${data.item.title}".`
-          : `Created package "${data.item.title}".`
-      );
-      await loadData();
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleDelete = async (pkg: AdminPackage) => {
     const res = await adminFetch(
@@ -206,6 +105,8 @@ export function PackagesManager() {
     }
   };
 
+  const activeBanner = feedback ?? (!dismissSaved ? savedBanner : null);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -218,31 +119,33 @@ export function PackagesManager() {
             DECORATION PACKAGES
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Create, price, update, and publish celebration packages across all
-            Himnts categories.
+            Create, upload multi-angle photo galleries, price, and publish
+            celebration packages across all Himnts categories.
           </p>
         </div>
-        <button
-          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-          type="button"
-          onClick={openCreate}
+        <Link
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          href="/admin/adm/packages/new"
         >
           <Plus className="h-4 w-4" />
           <span>ADD PACKAGE</span>
-        </button>
+        </Link>
       </div>
 
-      {feedback && (
+      {activeBanner && (
         <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
             <Check className="h-4 w-4 text-[#FF4D00]" />
-            {feedback}
+            {activeBanner}
           </span>
           <button
             aria-label="Dismiss message"
             className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
-            onClick={() => setFeedback(null)}
+            onClick={() => {
+              setFeedback(null);
+              setDismissSaved(true);
+            }}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -256,7 +159,7 @@ export function PackagesManager() {
           <input
             aria-label="Search packages"
             className="h-11 w-full bg-white pl-10 pr-4 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:bg-[#F9F9F8] focus:outline-none"
-            placeholder="SEARCH PACKAGE TITLE, SLUG, OR CATEGORY..."
+            placeholder="SEARCH PACKAGE TITLE, SLUG, SKU, OR CATEGORY..."
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -301,7 +204,7 @@ export function PackagesManager() {
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
               <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
-                <th className="px-4 py-3.5 border-r border-zinc-800">PACKAGE</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">PACKAGE &amp; GALLERY</th>
                 <th className="px-4 py-3.5 border-r border-zinc-800">CATEGORY</th>
                 <th className="px-4 py-3.5 border-r border-zinc-800 text-right">
                   PRICE / MRP
@@ -329,13 +232,12 @@ export function PackagesManager() {
                     colSpan={6}
                   >
                     NO PACKAGES MATCH YOUR FILTERS.{" "}
-                    <button
-                      className="font-bold text-[#FF4D00] underline cursor-pointer"
-                      type="button"
-                      onClick={openCreate}
+                    <Link
+                      className="font-bold text-[#FF4D00] underline"
+                      href="/admin/adm/packages/new"
                     >
                       CREATE FIRST PACKAGE
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               ) : (
@@ -344,27 +246,62 @@ export function PackagesManager() {
                     pkg.mrp > pkg.price
                       ? Math.round(((pkg.mrp - pkg.price) / pkg.mrp) * 100)
                       : 0;
+                  const thumb = pkg.coverImageUrl || pkg.gallery?.[0]?.url || "";
+                  const galleryCount = pkg.gallery?.length ?? 0;
+
                   return (
                     <tr
                       key={pkg.id}
                       className="hover:bg-[#F9F9F8] transition-colors"
                     >
                       <td className="px-4 py-3.5 border-r border-[#D4D4D8]">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold uppercase tracking-tight text-[#111111]">
-                            {pkg.title}
-                          </span>
-                          {pkg.isFeatured && (
-                            <Star
-                              aria-label="Featured package"
-                              className="h-3.5 w-3.5 fill-[#FF4D00] text-[#FF4D00] shrink-0"
-                            />
-                          )}
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-16 shrink-0 border border-[#111111] bg-[#F9F9F8] overflow-hidden flex items-center justify-center">
+                            {thumb ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                alt={pkg.title}
+                                className="h-full w-full object-cover"
+                                src={thumb}
+                              />
+                            ) : (
+                              <ImageIcon className="h-4 w-4 text-zinc-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <Link
+                                className="font-bold uppercase tracking-tight text-[#111111] hover:text-[#FF4D00] transition-colors truncate"
+                                href={`/admin/adm/packages/${encodeURIComponent(pkg.id)}/edit`}
+                              >
+                                {pkg.title}
+                              </Link>
+                              {pkg.isFeatured && (
+                                <Star
+                                  aria-label="Featured package"
+                                  className="h-3.5 w-3.5 fill-[#FF4D00] text-[#FF4D00] shrink-0"
+                                />
+                              )}
+                            </div>
+                            <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                              /package/{pkg.slug} · {pkg.highlights.length}{" "}
+                              INCLUSIONS ·{" "}
+                              <span
+                                className={
+                                  galleryCount > 0 || thumb
+                                    ? "font-bold text-[#111111]"
+                                    : "text-zinc-400"
+                                }
+                              >
+                                {galleryCount > 0
+                                  ? `${galleryCount} PHOTOS`
+                                  : thumb
+                                    ? "1 COVER"
+                                    : "DEFAULT ART"}
+                              </span>
+                            </p>
+                          </div>
                         </div>
-                        <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
-                          /packages/{pkg.slug} · {pkg.highlights.length}{" "}
-                          INCLUSIONS
-                        </p>
                       </td>
                       <td className="px-4 py-3.5 border-r border-[#D4D4D8] font-mono text-xs uppercase text-zinc-700">
                         {pkg.categoryName}
@@ -408,14 +345,22 @@ export function PackagesManager() {
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
-                          <button
-                            aria-label={`Edit ${pkg.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
-                            type="button"
-                            onClick={() => openEdit(pkg)}
+                          <Link
+                            aria-label={`View ${pkg.title} on storefront`}
+                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#F9F9F8]"
+                            href={`/package/${pkg.slug}`}
+                            target="_blank"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                          <Link
+                            aria-label={`Edit ${pkg.title}`}
+                            className="inline-flex h-8 px-2.5 items-center justify-center gap-1 bg-white font-mono text-[10px] font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white"
+                            href={`/admin/adm/packages/${encodeURIComponent(pkg.id)}/edit`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                            <span>EDIT</span>
+                          </Link>
                           <button
                             aria-label={`Delete ${pkg.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
@@ -434,249 +379,6 @@ export function PackagesManager() {
           </table>
         </div>
       </div>
-
-      {/* Create / Update Package Modal */}
-      {drawerOpen && (
-        <div
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
-          role="dialog"
-        >
-          <div className="my-auto w-full max-w-2xl border-2 border-[#111111] bg-white text-[#111111]">
-            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
-              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
-                {form.id ? "EDIT DECORATION PACKAGE" : "CREATE NEW PACKAGE"}
-              </h2>
-              <button
-                aria-label="Close modal"
-                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form
-              className="max-h-[80vh] overflow-y-auto p-6 space-y-4"
-              onSubmit={handleSave}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block sm:col-span-2">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    PACKAGE TITLE *
-                  </span>
-                  <input
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                    placeholder="e.g., Royal Marigold Haldi Backdrop"
-                    required
-                    type="text"
-                    value={form.title}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, title: e.target.value }))
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    CATEGORY *
-                  </span>
-                  <select
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                    value={form.categoryId}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, categoryId: e.target.value }))
-                    }
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name} ({cat.group})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    STATUS
-                  </span>
-                  <select
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        status: e.target.value as PackageStatus,
-                      }))
-                    }
-                  >
-                    <option value="Active">Active (Live on Storefront)</option>
-                    <option value="Draft">Draft (Hidden)</option>
-                    <option value="Archived">Archived</option>
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    SELLING PRICE (₹) *
-                  </span>
-                  <input
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
-                    min={99}
-                    required
-                    type="number"
-                    value={form.price}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, price: e.target.value }))
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    STRIKE-THROUGH MRP (₹)
-                  </span>
-                  <input
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
-                    min={99}
-                    required
-                    type="number"
-                    value={form.mrp}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, mrp: e.target.value }))
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    SETUP DURATION
-                  </span>
-                  <input
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                    placeholder="e.g., 60–75 mins"
-                    type="text"
-                    value={form.duration}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, duration: e.target.value }))
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                    SPACE REQUIRED
-                  </span>
-                  <input
-                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                    placeholder="e.g., 8ft x 8ft wall"
-                    type="text"
-                    value={form.spaceRequired}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        spaceRequired: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-              </div>
-
-              <label className="block">
-                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                  WHAT&apos;S INCLUDED (ONE ITEM PER LINE)
-                </span>
-                <textarea
-                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                  rows={4}
-                  value={form.highlightsText}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      highlightsText: e.target.value,
-                    }))
-                  }
-                />
-              </label>
-
-              <label className="block">
-                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
-                  SHORT DESCRIPTION
-                </span>
-                <textarea
-                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
-                  placeholder="Describe the vibe, ideal room setting, and styling materials..."
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, description: e.target.value }))
-                  }
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center gap-6 pt-1 font-mono text-xs uppercase text-[#111111]">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    checked={form.isFeatured}
-                    className="h-4 w-4 accent-[#FF4D00]"
-                    type="checkbox"
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        isFeatured: e.target.checked,
-                      }))
-                    }
-                  />
-                  <span>FEATURE ON HOME GRID</span>
-                </label>
-
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    checked={form.sameDayEligible}
-                    className="h-4 w-4 accent-[#FF4D00]"
-                    type="checkbox"
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        sameDayEligible: e.target.checked,
-                      }))
-                    }
-                  />
-                  <span>90-MIN EXPRESS ELIGIBLE</span>
-                </label>
-              </div>
-
-              {error && (
-                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#FF4D00]">
-                  {error}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-3 border-t border-[#111111] pt-4">
-                <button
-                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                >
-                  CANCEL
-                </button>
-                <button
-                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] transition-colors disabled:opacity-50 cursor-pointer"
-                  disabled={saving}
-                  type="submit"
-                >
-                  {saving
-                    ? "SAVING..."
-                    : form.id
-                      ? "SAVE CHANGES"
-                      : "CREATE PACKAGE"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Delete Confirmation Dialog */}
       {deleteTarget && (

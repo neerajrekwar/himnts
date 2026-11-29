@@ -42,7 +42,7 @@ const PRICING_TIERS = [
       "Priority 90-Minute Express Slot Lock",
     ],
     ctaLabel: "CONFIGURE SIGNATURE",
-    href: "/packages/rose-gold-sequin-arch",
+    href: "/package/rose-gold-sequin-arch",
     featured: true,
   },
   {
@@ -249,7 +249,7 @@ export default function PricingPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Link
                         className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#111111] hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                        href={`/packages/${item.id}`}
+                        href={`/package/${item.id}`}
                       >
                         <span>CONFIGURE</span>
                         <ArrowRight className="h-3.5 w-3.5" />

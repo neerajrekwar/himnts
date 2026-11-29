@@ -6,9 +6,14 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  LogOut,
   Menu,
+  User,
   X,
 } from "lucide-react";
+
+import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
+import { getUserPortalPath } from "@/lib/user-portal";
 
 import {
   HERO_IMAGE,
@@ -88,7 +93,11 @@ function matchesBudgetTier(price: number, tier: SwissBudgetTier): boolean {
 }
 
 export function HomeExperience() {
+  const { authLoading, isAuthenticated, user, logout } = useRoleAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const accountHref = getUserPortalPath(user);
+  const shortFirstName = user?.name?.trim().split(/\s+/)[0] || "ACCOUNT";
 
   // Active Catalog Filters
   const [activeTab, setActiveTab] = useState<SwissFilterTab>("ALL");
@@ -238,6 +247,13 @@ export function HomeExperience() {
                 </button>
               );
             })}
+            <Link
+              className="flex items-center gap-1.5 px-5 py-4 font-mono text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 text-[#111111] hover:bg-white hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+              href="/catalog"
+            >
+              <span className="text-zinc-500">05.</span>
+              <span>FULL CATALOG</span>
+            </Link>
           </nav>
 
           {/* Cell 3: Live Hub Status (Clickable to Track Order) */}
@@ -254,8 +270,26 @@ export function HomeExperience() {
             <span>DELHI NCR • EXPRESS SLOTS OPEN</span>
           </button>
 
-          {/* Cell 4: Primary Action Block + Mobile Drawer Toggle */}
+          {/* Cell 4: User Auth + Primary Action Block + Mobile Drawer Toggle */}
           <div className="flex items-stretch shrink-0 divide-x divide-[#111111]">
+            {!authLoading && isAuthenticated && user ? (
+              <Link
+                className="inline-flex items-center gap-2 bg-white px-4 sm:px-5 py-4 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                href={accountHref}
+              >
+                <User className="h-3.5 w-3.5 text-[#FF4D00] shrink-0" />
+                <span className="max-w-[96px] truncate">{shortFirstName}</span>
+              </Link>
+            ) : (
+              <Link
+                className="inline-flex items-center gap-2 bg-white px-4 sm:px-5 py-4 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                href="/login"
+              >
+                <User className="h-3.5 w-3.5 text-[#FF4D00] shrink-0" />
+                <span>LOGIN</span>
+              </Link>
+            )}
+
             <button
               className="hidden sm:inline-flex items-center justify-center rounded-none bg-[#FF4D00] px-6 py-4 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
               type="button"
@@ -297,6 +331,49 @@ export function HomeExperience() {
                   {item.label}
                 </button>
               ))}
+            </div>
+            <div className="flex items-center justify-between px-4 py-3 bg-white font-mono text-xs uppercase">
+              {!authLoading && isAuthenticated && user ? (
+                <>
+                  <Link
+                    className="inline-flex items-center gap-2 font-bold text-[#111111] hover:text-[#FF4D00]"
+                    href={accountHref}
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    <User className="h-3.5 w-3.5 text-[#FF4D00]" />
+                    <span>MY ACCOUNT ({shortFirstName})</span>
+                  </Link>
+                  <button
+                    className="inline-flex items-center gap-1.5 font-bold text-[#FF4D00] hover:underline cursor-pointer"
+                    type="button"
+                    onClick={async () => {
+                      setMobileNavOpen(false);
+                      await logout();
+                    }}
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>SIGN OUT</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    className="inline-flex items-center gap-2 font-bold text-[#111111] hover:text-[#FF4D00]"
+                    href="/login"
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    <User className="h-3.5 w-3.5 text-[#FF4D00]" />
+                    <span>CUSTOMER LOGIN / REGISTER</span>
+                  </Link>
+                  <Link
+                    className="font-bold text-zinc-500 hover:text-[#FF4D00]"
+                    href="/offers"
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    OFFERS →
+                  </Link>
+                </>
+              )}
             </div>
             <div className="flex items-center justify-between px-4 py-3 bg-[#F9F9F8]">
               <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
@@ -416,7 +493,7 @@ export function HomeExperience() {
               </span>
               <Link
                 className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href={`/packages/${heroFeaturedSetup.packageSlug}`}
+                href={`/package/${heroFeaturedSetup.packageSlug}`}
               >
                 <span>INSPECT SPEC</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -543,7 +620,7 @@ export function HomeExperience() {
                     <Link
                       aria-label={`Inspect full specification for ${setup.title}`}
                       className="block aspect-[4/3] border-b border-[#111111] overflow-hidden relative bg-[#111111] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
-                      href={`/packages/${setup.packageSlug}`}
+                      href={`/package/${setup.packageSlug}`}
                     >
                       <Image
                         alt={setup.imageAlt}
@@ -562,14 +639,14 @@ export function HomeExperience() {
                       <div className="flex items-start justify-between gap-3">
                         <Link
                           className="text-xl font-bold uppercase tracking-tight leading-tight text-[#111111] hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                          href={`/packages/${setup.packageSlug}`}
+                          href={`/package/${setup.packageSlug}`}
                         >
                           <h2>{setup.title}</h2>
                         </Link>
                         <Link
                           aria-label={`Open full customizer for ${setup.title}`}
                           className="shrink-0 p-1 text-zinc-500 hover:text-[#FF4D00] transition-colors"
-                          href={`/packages/${setup.packageSlug}`}
+                          href={`/package/${setup.packageSlug}`}
                         >
                           <ArrowUpRight className="h-4 w-4" />
                         </Link>
@@ -607,6 +684,20 @@ export function HomeExperience() {
               ))}
             </div>
           )}
+
+          {/* Full Types & Categories Catalog Bar */}
+          <div className="border-b border-[#111111] bg-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-zinc-600">
+              EXPLORE ALL TYPES (PERSONAL, WEDDING, CORPORATE, CUSTOM) &amp; CATEGORY PACKAGES
+            </span>
+            <Link
+              className="inline-flex items-center justify-center gap-2 bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#FF4D00] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+              href="/catalog"
+            >
+              <span>OPEN FULL /CATALOG</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </section>
 
         {/* 5. OPERATIONAL PROTOCOL STRIP (3-STEP EXECUTION) */}
@@ -827,7 +918,7 @@ export function HomeExperience() {
       {/* ZERO-RADIUS SWISS MODALS */}
       <SwissBookingModal
         key={`booking-${bookingModal.key}`}
-        initialPincode="110075"
+        initialPincode=""
         initialSetup={bookingModal.setup}
         isOpen={bookingModal.open}
         onBookingConfirmed={(newOrder) => {

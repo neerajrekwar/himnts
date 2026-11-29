@@ -35,7 +35,7 @@ const WORKER_STATUS_OPTIONS: BookingWorkflowStatus[] = [
 
 export default function WorkerDispatchDashboardPage() {
   const router = useRouter();
-  const { isAuthenticated, user, authFetch, logout } = useRoleAuth();
+  const { authLoading, isAuthenticated, user, authFetch, logout } = useRoleAuth();
 
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [stats, setStats] = useState<WorkerStats>({
@@ -78,6 +78,7 @@ export default function WorkerDispatchDashboardPage() {
   }, [authFetch, router]);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated || !user) {
       router.replace("/wks/login");
       return;
@@ -113,7 +114,7 @@ export default function WorkerDispatchDashboardPage() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, user, router, authFetch]);
+  }, [authLoading, isAuthenticated, user, router, authFetch]);
 
   const updateJob = async (
     id: string,
@@ -180,10 +181,10 @@ export default function WorkerDispatchDashboardPage() {
     return result;
   };
 
-  if (!isAuthenticated || !user) {
+  if (authLoading || !isAuthenticated || !user) {
     return (
       <div className="min-h-screen bg-[#F9F9F8] flex items-center justify-center font-mono text-xs uppercase tracking-wider text-zinc-600">
-        REDIRECTING TO /WKS/LOGIN...
+        {authLoading ? "VERIFYING CREW SESSION..." : "REDIRECTING TO /WKS/LOGIN..."}
       </div>
     );
   }

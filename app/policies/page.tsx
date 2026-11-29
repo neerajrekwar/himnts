@@ -309,7 +309,7 @@ export default function PoliciesAndAreasPage() {
               Customers ensure clear wall space (minimum 8ft × 8ft for shimmer
               setups), society gate entry approval where required, and one
               standard 220V outlet for neon or LED lighting. All listed prices
-              include materials and styling labour.
+              include materials and styling worker.
             </p>
           </div>
         </section>
@@ -336,7 +336,7 @@ export default function PoliciesAndAreasPage() {
             </a>
             <Link
               className="flex items-center justify-center gap-1.5 bg-white px-4 py-5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
-              href="/packages/rose-gold-sequin-arch"
+              href="/packages"
             >
               <span>BOOK</span>
               <ArrowRight className="h-4 w-4" />

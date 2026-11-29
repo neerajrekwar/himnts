@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  LocateFixed,
   Search,
   X,
 } from "lucide-react";
@@ -19,6 +20,19 @@ import {
   type SwissSetupSpec,
   type TrackedOrder,
 } from "@/data/himnts-catalog";
+import {
+  EMERGENCY_BOOKING_FEE,
+  EMERGENCY_TIME_PRESETS,
+  getAvailableSlotsForDate,
+  getDefaultScheduledDate,
+  getIstDateString,
+  getMinBookingDate,
+  validateBookingSchedule,
+} from "@/lib/booking-slots";
+import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
+import type { RazorpayPaymentMode } from "@/lib/razorpay";
+import { runRazorpayBookingCheckout } from "@/lib/razorpay-client";
+import { usePincodeCheck } from "@/lib/use-pincode-check";
 
 interface SwissBookingModalProps {
   isOpen: boolean;
@@ -31,10 +45,6 @@ interface SwissBookingModalProps {
 
 const ADVANCE_AMOUNT = 499;
 
-function makeOrderId(): string {
-  return `HMT-${String(Date.now()).slice(-4)}`;
-}
-
 export function SwissBookingModal({
   isOpen,
   initialSetup,
@@ -43,17 +53,34 @@ export function SwissBookingModal({
   onBookingConfirmed,
   onOpenTrack,
 }: SwissBookingModalProps) {
+  const { user } = useRoleAuth();
   const defaultSetup = initialSetup ?? SWISS_CATALOG[0];
   const [selectedSetupId, setSelectedSetupId] = useState(defaultSetup.id);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
-  const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [pincode, setPincode] = useState(initialPincode || "110075");
+  const [customerName, setCustomerName] = useState(() => user?.name || "");
+  const [phone, setPhone] = useState(() => user?.phone || "");
+  const [customerEmail, setCustomerEmail] = useState(() => user?.email || "");
+  const {
+    pincode,
+    setPincode,
+    verifyPincode,
+    detectLocation,
+    detectingLocation,
+    locationError,
+    detectedArea,
+    status: pincodeStatus,
+  } = usePincodeCheck(initialPincode);
   const [address, setAddress] = useState("");
-  const [eventDate, setEventDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
+  const [couponCode, setCouponCode] = useState("");
+  const [paymentMode, setPaymentMode] = useState<RazorpayPaymentMode>("advance");
+  const [eventDate, setEventDate] = useState(() => getDefaultScheduledDate());
+  const [slot, setSlot] = useState<string>(ARRIVAL_SLOTS[0]);
+  const [isEmergency, setIsEmergency] = useState(false);
+  const [customEmergencyTime, setCustomEmergencyTime] = useState<string>(
+    EMERGENCY_TIME_PRESETS[0]
   );
-  const [slot, setSlot] = useState<string>(ARRIVAL_SLOTS[3]);
+  const [submitting, setSubmitting] = useState(false);
+  const [paymentId, setPaymentId] = useState("");
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState<TrackedOrder | null>(null);
 
@@ -64,13 +91,25 @@ export function SwissBookingModal({
       (item) => item.id === (initialSetup ? initialSetup.id : selectedSetupId)
     ) ?? SWISS_CATALOG[0];
 
+  const availableSlots = getAvailableSlotsForDate(ARRIVAL_SLOTS, eventDate);
+  const activeSlot = availableSlots.includes(slot)
+    ? slot
+    : (availableSlots[0] ?? "");
+  const minBookingDate = getMinBookingDate(ARRIVAL_SLOTS, isEmergency);
+
   const addonsTotal = selectedAddons.reduce((sum, id) => {
     const found = BOOKING_ADDONS.find((a) => a.id === id);
     return sum + (found?.price ?? 0);
   }, 0);
 
-  const totalPrice = activeSetup.price + addonsTotal;
-  const balanceAtHandover = Math.max(0, totalPrice - ADVANCE_AMOUNT);
+  const emergencyFee = isEmergency ? EMERGENCY_BOOKING_FEE : 0;
+  const deliveryFee = pincodeStatus.deliveryFee;
+  const totalPrice = activeSetup.price + addonsTotal + emergencyFee + deliveryFee;
+  const payableNow =
+    paymentMode === "advance"
+      ? Math.min(ADVANCE_AMOUNT, totalPrice)
+      : totalPrice;
+  const balanceAtHandover = Math.max(0, totalPrice - payableNow);
 
   const toggleAddon = (id: string) => {
     setSelectedAddons((prev) =>
@@ -78,9 +117,9 @@ export function SwissBookingModal({
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim()) {
+    if (!customerName.trim() || customerName.trim().length < 2) {
       setError("ERR_01 // ENTER CUSTOMER FULL NAME.");
       return;
     }
@@ -88,27 +127,78 @@ export function SwissBookingModal({
       setError("ERR_02 // ENTER VALID 10-DIGIT WHATSAPP OR PHONE NUMBER.");
       return;
     }
-    if (!/^\d{6}$/.test(pincode.trim())) {
-      setError("ERR_03 // ENTER VALID 6-DIGIT DELHI NCR PINCODE.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+      setError("ERR_03 // ENTER VALID EMAIL ADDRESS FOR PAYMENT RECEIPT.");
       return;
     }
-    if (!address.trim()) {
-      setError("ERR_04 // ENTER STREET / APARTMENT ADDRESS.");
+    if (pincodeStatus.state !== "available") {
+      setError(
+        pincodeStatus.state === "checking"
+          ? "VERIFYING PINCODE AVAILABILITY AGAINST ADMIN SERVICE AREAS..."
+          : `ERR_04 // ${pincodeStatus.message.toUpperCase()}`
+      );
+      return;
+    }
+    if (!address.trim() || address.trim().length < 3) {
+      setError("ERR_05 // ENTER STREET / APARTMENT ADDRESS.");
+      return;
+    }
+
+    const scheduleCheck = validateBookingSchedule({
+      slots: ARRIVAL_SLOTS,
+      eventDate,
+      selectedSlot: activeSlot,
+      isEmergency,
+      customEmergencyTime,
+    });
+    if (!scheduleCheck.ok) {
+      setError(`ERR_06 // ${scheduleCheck.error.toUpperCase()}`);
       return;
     }
     setError("");
+    setSubmitting(true);
 
+    const checkoutResult = await runRazorpayBookingCheckout({
+      description: `${activeSetup.title} (${paymentMode === "full" ? "Full Payment" : "₹499 Advance Lock"})`,
+      payload: {
+        packageId: activeSetup.packageSlug || activeSetup.id,
+        customerName: customerName.trim(),
+        customerPhone: phone.trim(),
+        customerEmail: customerEmail.trim().toLowerCase(),
+        pincode: pincode.trim(),
+        area: address.trim(),
+        eventDate,
+        timeSlot: activeSlot,
+        isEmergency,
+        customTime: customEmergencyTime,
+        addonIds: selectedAddons,
+        couponCode:
+          paymentMode === "full"
+            ? couponCode.trim().toUpperCase() || undefined
+            : undefined,
+        paymentMode,
+      },
+    });
+
+    setSubmitting(false);
+    if (!checkoutResult.ok) {
+      setError(`PAYMENT // ${checkoutResult.error.toUpperCase()}`);
+      return;
+    }
+
+    const saved = checkoutResult.booking;
     const order: TrackedOrder = {
-      id: makeOrderId(),
-      packageTitle: activeSetup.title,
-      customerName: customerName.trim(),
-      area: `${address.trim()}, ${pincode.trim()}`,
-      date: eventDate,
-      slot,
-      total: totalPrice,
+      id: saved.orderId,
+      packageTitle: saved.packageTitle,
+      customerName: saved.customerName,
+      area: `${saved.area}, ${saved.pincode}`,
+      date: saved.eventDate,
+      slot: saved.timeSlot,
+      total: saved.totalAmount,
       statusStep: 1,
     };
 
+    setPaymentId(saved.razorpayPaymentId || "");
     onBookingConfirmed(order);
     setConfirmed(order);
   };
@@ -151,12 +241,13 @@ export function SwissBookingModal({
             <div className="bg-white p-6 space-y-2">
               <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
                 REFERENCE ID: {confirmed.id}
+                {paymentId ? ` · RAZORPAY ID: ${paymentId}` : ""}
               </p>
               <p className="text-xl font-bold uppercase tracking-tight text-[#111111]">
                 DECORATOR DISPATCH QUEUED FOR {confirmed.date}
               </p>
               <p className="font-mono text-xs text-zinc-600 uppercase">
-                ADVANCE LOCK: {formatINR(ADVANCE_AMOUNT)} · BALANCE AT HANDOVER: {formatINR(balanceAtHandover)} (UPI/CARD)
+                PAID VIA RAZORPAY: {formatINR(payableNow)} · BALANCE AT HANDOVER: {formatINR(balanceAtHandover)} (UPI/CARD)
               </p>
             </div>
 
@@ -210,6 +301,7 @@ export function SwissBookingModal({
                   fill
                   referrerPolicy="no-referrer"
                   src={activeSetup.image}
+                  unoptimized={typeof activeSetup.image === "string"}
                 />
                 <span className="absolute bottom-0 left-0 bg-[#111111] px-2 py-1 font-mono text-[10px] font-bold uppercase text-white">
                   {activeSetup.setupTime}
@@ -241,7 +333,7 @@ export function SwissBookingModal({
                       </span>
                       <Link
                         className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase text-[#FF4D00] hover:underline"
-                        href={`/packages/${activeSetup.packageSlug}`}
+                        href={`/package/${activeSetup.packageSlug}`}
                       >
                         FULL SPEC SHEET
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -315,6 +407,48 @@ export function SwissBookingModal({
               </div>
             </div>
 
+            {/* Schedule Mode Banner (Base Tomorrow + Emergency Option) */}
+            {user && (
+              <div className="bg-white px-4 py-2.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
+                <span className="text-[#FF4D00] mr-1.5">●</span>
+                AUTO-FILLED FROM ACCOUNT: {user.name} ({user.email})
+              </div>
+            )}
+            <div className="bg-[#F9F9F8] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[11px] uppercase">
+                <span className="font-bold text-[#111111]">
+                  {isEmergency
+                    ? `EMERGENCY CUSTOM DISPATCH (+${formatINR(EMERGENCY_BOOKING_FEE)})`
+                    : "STANDARD SLOTS (STARTS TOMORROW · PAST SLOTS HIDDEN TODAY)"}
+                </span>
+              </div>
+              <button
+                aria-pressed={isEmergency}
+                className={`px-3 py-1.5 border border-[#111111] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                  isEmergency
+                    ? "bg-[#FF4D00] text-white"
+                    : "bg-white text-[#111111] hover:bg-[#111111] hover:text-white"
+                }`}
+                type="button"
+                onClick={() => {
+                  const next = !isEmergency;
+                  setIsEmergency(next);
+                  setError("");
+                  if (next) {
+                    setEventDate(getIstDateString(0));
+                  } else if (
+                    eventDate < getMinBookingDate(ARRIVAL_SLOTS, false)
+                  ) {
+                    setEventDate(getDefaultScheduledDate());
+                  }
+                }}
+              >
+                {isEmergency
+                  ? "USE STANDARD SLOTS"
+                  : `EMERGENCY BOOKING (+${formatINR(EMERGENCY_BOOKING_FEE)})`}
+              </button>
+            </div>
+
             {/* Dispatch Form Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 bg-white divide-y sm:divide-y-0 divide-[#111111]">
               <label className="block p-4 sm:border-r sm:border-b border-[#111111]">
@@ -351,6 +485,7 @@ export function SwissBookingModal({
                 </span>
                 <input
                   className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] tabular-nums focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  min={minBookingDate}
                   required
                   type="date"
                   value={eventDate}
@@ -358,54 +493,238 @@ export function SwissBookingModal({
                 />
               </label>
 
+              <div className="block p-4 sm:border-b border-[#111111]">
+                {isEmergency ? (
+                  <label className="block">
+                    <span className="block font-mono text-[11px] font-bold uppercase text-[#FF4D00]">
+                      CUSTOM EMERGENCY ARRIVAL TIME (+{formatINR(EMERGENCY_BOOKING_FEE)}) *
+                    </span>
+                    <input
+                      className="mt-1.5 w-full rounded-none border border-[#FF4D00] bg-white px-3 py-2 font-mono text-xs text-[#111111] focus:outline-none"
+                      placeholder="e.g. ASAP (90 mins) or 3:30 PM"
+                      required
+                      type="text"
+                      value={customEmergencyTime}
+                      onChange={(e) => setCustomEmergencyTime(e.target.value)}
+                    />
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {EMERGENCY_TIME_PRESETS.slice(0, 2).map((preset) => (
+                        <button
+                          key={preset}
+                          className={`px-2 py-1 border border-[#111111] font-mono text-[10px] uppercase cursor-pointer ${
+                            customEmergencyTime === preset
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#F9F9F8] text-[#111111]"
+                          }`}
+                          type="button"
+                          onClick={() => setCustomEmergencyTime(preset)}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </label>
+                ) : (
+                  <label className="block">
+                    <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
+                      2-HOUR ARRIVAL WINDOW *
+                    </span>
+                    {availableSlots.length === 0 ? (
+                      <button
+                        className="mt-1.5 w-full rounded-none border border-[#FF4D00] bg-[#FF4D00]/10 px-3 py-2 font-mono text-[11px] font-bold uppercase text-[#FF4D00] cursor-pointer text-left"
+                        type="button"
+                        onClick={() => setIsEmergency(true)}
+                      >
+                        NO SLOTS LEFT TODAY · SWITCH TO EMERGENCY (+{formatINR(EMERGENCY_BOOKING_FEE)}) →
+                      </button>
+                    ) : (
+                      <select
+                        className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                        value={activeSlot}
+                        onChange={(e) => setSlot(e.target.value)}
+                      >
+                        {availableSlots.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </label>
+                )}
+              </div>
+
+              <div className="p-4 sm:border-r sm:border-b border-[#111111] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block" htmlFor="swiss-modal-pincode">
+                    <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
+                      01. DELIVERY PINCODE (ADMIN VERIFIED) *
+                    </span>
+                  </label>
+                  <button
+                    className="inline-flex items-center gap-1 border border-[#111111] bg-[#F9F9F8] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                    disabled={detectingLocation}
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      void detectLocation().then((loc) => {
+                        if (loc?.area) {
+                          setAddress((prev) => prev || loc.area);
+                        }
+                      });
+                    }}
+                  >
+                    <LocateFixed className="h-3 w-3 text-[#FF4D00]" />
+                    <span>{detectingLocation ? "DETECTING..." : "AUTO DETECT"}</span>
+                  </button>
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    className="w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] tabular-nums placeholder:text-zinc-400 focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                    id="swiss-modal-pincode"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="ENTER 6-DIGIT PINCODE"
+                    required
+                    type="text"
+                    value={pincode}
+                    onChange={(e) =>
+                      setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                  />
+                  <button
+                    className="shrink-0 border border-[#111111] bg-[#111111] px-3 font-mono text-[10px] font-bold uppercase text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] transition-colors cursor-pointer disabled:opacity-50"
+                    disabled={pincodeStatus.state === "checking"}
+                    type="button"
+                    onClick={() => void verifyPincode()}
+                  >
+                    {pincodeStatus.state === "checking"
+                      ? "..."
+                      : pincodeStatus.state === "available"
+                        ? "OK"
+                        : "VERIFY"}
+                  </button>
+                </div>
+                {locationError && (
+                  <p className="font-mono text-[10px] font-bold uppercase text-[#FF4D00]">
+                    {locationError}
+                  </p>
+                )}
+                {pincodeStatus.state === "available" ? (
+                  <p className="font-mono text-[10px] font-bold uppercase text-[#111111]">
+                    <span className="text-[#FF4D00]">✓</span>{" "}
+                    {pincodeStatus.message}
+                  </p>
+                ) : pincodeStatus.state === "unavailable" ? (
+                  <div className="space-y-1.5">
+                    <p className="font-mono text-[10px] font-bold uppercase text-[#FF4D00]">
+                      {pincodeStatus.message}
+                    </p>
+                    {pincodeStatus.activeZones.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {pincodeStatus.activeZones.slice(0, 3).map((z) => (
+                          <button
+                            key={z.zoneName}
+                            className="border border-[#111111] bg-[#F9F9F8] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
+                            type="button"
+                            onClick={() => {
+                              if (z.pincodes[0]) setPincode(z.pincodes[0]);
+                            }}
+                          >
+                            {z.zoneName}: {z.pincodes[0]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="font-mono text-[10px] uppercase text-zinc-500">
+                    {pincodeStatus.message}
+                  </p>
+                )}
+              </div>
+
               <label className="block p-4 sm:border-b border-[#111111]">
-                <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
-                  2-HOUR ARRIVAL WINDOW *
-                </span>
-                <select
-                  className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  value={slot}
-                  onChange={(e) => setSlot(e.target.value)}
-                >
-                  {ARRIVAL_SLOTS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block p-4 sm:border-r border-[#111111]">
-                <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
-                  DELHI NCR PINCODE *
-                </span>
-                <input
-                  className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] tabular-nums placeholder:text-zinc-400 focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="110075"
-                  required
-                  type="text"
-                  value={pincode}
-                  onChange={(e) =>
-                    setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                  }
-                />
-              </label>
-
-              <label className="block p-4">
                 <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
                   FLAT / LOCALITY ADDRESS *
                 </span>
                 <input
                   className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  placeholder="SECTOR 12, DWARKA"
+                  placeholder={detectedArea || "SECTOR 12, DWARKA"}
                   required
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
               </label>
+
+              <label className="block p-4 sm:border-r border-[#111111]">
+                <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
+                  EMAIL (RECEIPT &amp; TRACKING) *
+                </span>
+                <input
+                  className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  placeholder="you@example.com"
+                  required
+                  type="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                />
+              </label>
+
+              <label className="block p-4">
+                <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
+                  COUPON CODE (PAY FULL ONLY)
+                </span>
+                <input
+                  className="mt-1.5 w-full rounded-none border border-[#D4D4D8] bg-[#F9F9F8] px-3 py-2 font-mono text-xs uppercase text-[#111111] placeholder:text-zinc-400 focus:border-[#111111] focus-visible:outline-2 focus-visible:outline-[#FF4D00] disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={paymentMode !== "full"}
+                  placeholder={
+                    paymentMode === "full"
+                      ? "ENTER CODE (E.G. WELCOME15)"
+                      : "FULL PAY ONLY"
+                  }
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                />
+              </label>
+            </div>
+
+            {/* Razorpay Payment Mode Selector */}
+            <div className="bg-white p-4 space-y-2">
+              <span className="block font-mono text-[11px] font-bold uppercase text-zinc-500">
+                RAZORPAY PAYMENT MODE *
+              </span>
+              <div className="grid grid-cols-2 border border-[#111111] divide-x divide-[#111111]">
+                <button
+                  aria-pressed={paymentMode === "advance"}
+                  className={`py-2.5 px-3 font-mono text-xs font-bold uppercase cursor-pointer transition-colors ${
+                    paymentMode === "advance"
+                      ? "bg-[#111111] text-white"
+                      : "bg-[#F9F9F8] text-[#111111] hover:bg-white"
+                  }`}
+                  type="button"
+                  onClick={() => {
+                    setPaymentMode("advance");
+                    setCouponCode("");
+                  }}
+                >
+                  ₹499 ADVANCE LOCK
+                </button>
+                <button
+                  aria-pressed={paymentMode === "full"}
+                  className={`py-2.5 px-3 font-mono text-xs font-bold uppercase cursor-pointer transition-colors ${
+                    paymentMode === "full"
+                      ? "bg-[#111111] text-white"
+                      : "bg-[#F9F9F8] text-[#111111] hover:bg-white"
+                  }`}
+                  type="button"
+                  onClick={() => setPaymentMode("full")}
+                >
+                  PAY FULL ({formatINR(totalPrice)})
+                </button>
+              </div>
             </div>
 
             {error && (
@@ -418,17 +737,23 @@ export function SwissBookingModal({
             <div className="grid grid-cols-1 sm:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-[#111111] bg-[#F9F9F8]">
               <div className="sm:col-span-6 px-5 py-4 font-mono tabular-nums">
                 <p className="text-[11px] uppercase text-zinc-600">
-                  TOTAL: <strong className="text-[#111111]">{formatINR(totalPrice)}</strong> · BALANCE AT HANDOVER: {formatINR(balanceAtHandover)}
+                  TOTAL: <strong className="text-[#111111]">{formatINR(totalPrice)}</strong>
+                  {deliveryFee > 0 ? ` (INCL. ₹${deliveryFee} ZONE FEE)` : ""} · BALANCE AT HANDOVER: {formatINR(balanceAtHandover)}
                 </p>
                 <p className="mt-0.5 text-sm font-bold uppercase text-[#111111]">
-                  LOCK NOW WITH {formatINR(ADVANCE_AMOUNT)} ADVANCE
+                  PAY VIA RAZORPAY: {formatINR(payableNow)}
                 </p>
               </div>
               <button
-                className="sm:col-span-6 flex items-center justify-center gap-2 bg-[#FF4D00] px-6 py-4 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                className="sm:col-span-6 flex items-center justify-center gap-2 bg-[#FF4D00] px-6 py-4 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
+                disabled={submitting}
                 type="submit"
               >
-                <span>RESERVE SLOT ({formatINR(ADVANCE_AMOUNT)})</span>
+                <span>
+                  {submitting
+                    ? "OPENING RAZORPAY..."
+                    : `PAY ${formatINR(payableNow)} & BOOK`}
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

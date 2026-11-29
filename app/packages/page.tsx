@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
 
-import {
-  getPackageDetailById,
-  getSimilarPackages,
-} from "@/data/himnts-package-details";
-import { PackageDetailCustomizer } from "@/components/himnts/PackageDetailCustomizer";
+import { CatalogDirectory } from "@/components/himnts/CatalogDirectory";
+import { readAdminDb } from "@/lib/admin-store";
+import { buildCatalogDirectoryData } from "@/lib/catalog-view";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Rose Gold Sequin Arch Setup (₹2,499) — Customize & Book",
+  title: "All Decoration Packages — Categories & Upfront Pricing",
   description:
-    "Customize and book Himnts' signature Rose Gold Sequin Arch Setup with 150 metallic chrome balloons, rented Happy Birthday neon sign, and same-day 60–75 minute setup.",
+    "Browse all Himnts celebration decoration packages across Birthdays, Anniversaries, Baby Welcome, Haldi, Mehendi, Corporate Openings, and Custom Neon setups.",
 };
 
-export default function FeaturedPackagePage() {
-  const pkg = getPackageDetailById("rose-gold-sequin-arch");
-  const similarPackages = getSimilarPackages(pkg.id);
-
-  return (
-    <PackageDetailCustomizer pkg={pkg} similarPackages={similarPackages} />
+export default async function PackagesPage() {
+  const db = await readAdminDb();
+  const { categories, packages } = buildCatalogDirectoryData(
+    db.categories,
+    db.packages
   );
+
+  return <CatalogDirectory categories={categories} packages={packages} />;
 }

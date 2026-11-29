@@ -2,7 +2,9 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import {
+  attachRoleSessionCookie,
   createRoleSessionToken,
+  ensureUniqueUsername,
   hashPassword,
   toPublicAccount,
 } from "@/lib/admin-auth";
@@ -52,6 +54,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const phoneDigits = phone.replace(/\D/g, "");
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+    return NextResponse.json(
+      { error: "Please enter a valid 10-digit mobile number." },
+      { status: 400 }
+    );
+  }
+
   const db = await readAdminDb();
   const exists = db.accounts.some((acc) => acc.email.toLowerCase() === email);
   if (exists) {
@@ -63,11 +73,13 @@ export async function POST(req: NextRequest) {
 
   const now = new Date().toISOString();
   const { salt, hash } = hashPassword(password);
+  const username = ensureUniqueUsername(db.accounts, name || email.split("@")[0]);
 
   // Strictly enforce role: "user" on self-registration (never accept role from request body)
   const account: RoleAccount = {
     id: `acc-usr-${crypto.randomBytes(4).toString("hex")}`,
     email,
+    username,
     name,
     role: "user",
     phone: phone.slice(0, 24),
@@ -85,12 +97,13 @@ export async function POST(req: NextRequest) {
   const session = createRoleSessionToken({
     id: account.id,
     email: account.email,
+    username: account.username,
     name: account.name,
     role: "user",
     phone: account.phone,
   });
 
-  return NextResponse.json(
+  const response = NextResponse.json(
     {
       token: session.token,
       user: toPublicAccount(account),
@@ -98,4 +111,6 @@ export async function POST(req: NextRequest) {
     },
     { status: 201 }
   );
+  attachRoleSessionCookie(response, session.token);
+  return response;
 }

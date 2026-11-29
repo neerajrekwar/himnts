@@ -10,6 +10,7 @@ import {
   readNeonStore,
   writeNeonStore,
 } from "@/lib/neon-store.mjs";
+import { deriveAccountUsername } from "@/lib/user-portal";
 
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
 
@@ -755,11 +756,17 @@ function createInitialSeed(): AdminDatabaseSchema {
       fullRefundHours: 24,
       updatedAt: now,
     },
+    reviews: [],
   };
 }
 
 function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
-  const accounts = Array.isArray(db.accounts) ? [...db.accounts] : [];
+  const accounts = (Array.isArray(db.accounts) ? [...db.accounts] : []).map(
+    (acc) => ({
+      ...acc,
+      username: deriveAccountUsername(acc.name, acc.email, acc.username),
+    })
+  );
 
   // Seamlessly migrate any legacy single admin credential into accounts[]
   if (db.credential && db.credential.email && db.credential.hash && db.credential.salt) {
@@ -771,6 +778,7 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
       accounts.unshift({
         id: "acc-admin-primary",
         email: legacyEmail,
+        username: deriveAccountUsername("Himnts Admin", legacyEmail),
         name: "Himnts Admin",
         role: "admin",
         phone: "",
@@ -788,6 +796,7 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
     ...db,
     credential: db.credential ?? null,
     accounts,
+    reviews: Array.isArray(db.reviews) ? db.reviews : [],
   };
 }
 

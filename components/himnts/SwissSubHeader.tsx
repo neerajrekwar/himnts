@@ -2,21 +2,35 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, Menu, User, X } from "lucide-react";
 
-const SUBPAGE_LINKS = [
-  { code: "01.", label: "CATALOG", href: "/#catalog-matrix" },
-  { code: "02.", label: "PACKAGES", href: "/packages/rose-gold-sequin-arch" },
+import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
+import { getUserPortalPath } from "@/lib/user-portal";
+
+const STATIC_SUBPAGE_LINKS = [
+  { code: "01.", label: "CATALOG", href: "/catalog" },
+  { code: "02.", label: "PACKAGES", href: "/packages" },
   { code: "03.", label: "OFFERS", href: "/offers" },
   { code: "04.", label: "PRICING", href: "/pricing" },
   { code: "05.", label: "POLICIES", href: "/policies" },
-  { code: "06.", label: "LOGIN", href: "/login" },
 ] as const;
 
 export function SwissSubHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { authLoading, isAuthenticated, user, logout } = useRoleAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const accountHref = getUserPortalPath(user);
+
+  const authNavItem =
+    isAuthenticated && user
+      ? { code: "06.", label: "ACCOUNT", href: accountHref }
+      : { code: "06.", label: "LOGIN", href: "/login" };
+
+  const navLinks = [...STATIC_SUBPAGE_LINKS, authNavItem];
+  const shortFirstName = user?.name?.trim().split(/\s+/)[0] || "ACCOUNT";
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#111111] bg-[#F9F9F8]">
@@ -42,12 +56,13 @@ export function SwissSubHeader() {
           aria-label="Primary site navigation"
           className="hidden xl:flex flex-1 items-stretch divide-x divide-[#D4D4D8]"
         >
-          {SUBPAGE_LINKS.map((item) => {
+          {navLinks.map((item) => {
             const active =
-              item.href !== "/#catalog-matrix" &&
-              (pathname === item.href ||
-                (item.href.startsWith("/packages") &&
-                  pathname?.startsWith("/packages")));
+              pathname === item.href ||
+              (item.href.startsWith("/u/") && pathname?.startsWith("/u/")) ||
+              (item.href === "/packages" &&
+                (pathname?.startsWith("/packages") ||
+                  pathname?.startsWith("/package/")));
             return (
               <Link
                 key={item.code}
@@ -76,11 +91,37 @@ export function SwissSubHeader() {
           <span>DELHI NCR • EXPRESS SLOTS OPEN</span>
         </div>
 
-        {/* Cell 4: Primary Action + Mobile Menu */}
+        {/* Cell 4: User Auth + Primary Action + Mobile Menu */}
         <div className="flex items-stretch shrink-0 divide-x divide-[#111111]">
+          {!authLoading && isAuthenticated && user ? (
+            <Link
+              className={`inline-flex items-center gap-2 px-4 sm:px-5 font-mono text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
+                pathname === accountHref
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#111111] hover:bg-[#111111] hover:text-white"
+              }`}
+              href={accountHref}
+            >
+              <User className="h-3.5 w-3.5 text-[#FF4D00] shrink-0" />
+              <span className="max-w-[96px] truncate">{shortFirstName}</span>
+            </Link>
+          ) : (
+            <Link
+              className={`inline-flex items-center gap-2 px-4 sm:px-5 font-mono text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00] ${
+                pathname === "/login"
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#111111] hover:bg-[#111111] hover:text-white"
+              }`}
+              href="/login"
+            >
+              <User className="h-3.5 w-3.5 text-[#FF4D00] shrink-0" />
+              <span>LOGIN</span>
+            </Link>
+          )}
+
           <Link
             className="hidden sm:inline-flex items-center justify-center rounded-none bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D00]"
-            href="/packages/rose-gold-sequin-arch"
+            href="/packages"
           >
             BOOK SETUP →
           </Link>
@@ -99,7 +140,7 @@ export function SwissSubHeader() {
 
       {menuOpen && (
         <div className="xl:hidden border-t border-[#111111] bg-white divide-y divide-[#111111]">
-          {SUBPAGE_LINKS.map((item) => (
+          {navLinks.map((item) => (
             <Link
               key={item.code}
               className="flex items-center gap-2 px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
@@ -110,6 +151,20 @@ export function SwissSubHeader() {
               <span>{item.label}</span>
             </Link>
           ))}
+          {isAuthenticated && user && (
+            <button
+              className="flex w-full items-center justify-between px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00] bg-[#F9F9F8] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+              type="button"
+              onClick={async () => {
+                setMenuOpen(false);
+                await logout();
+                router.push("/login");
+              }}
+            >
+              <span>SIGN OUT ({user.email})</span>
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
     </header>

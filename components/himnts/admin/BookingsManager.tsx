@@ -379,15 +379,35 @@ export function BookingsManager() {
                         ))}
                       </select>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <button
-                        aria-label={`Delete booking ${b.orderId}`}
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#111111] bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
-                        type="button"
-                        onClick={() => void handleDelete(b)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        {b.status !== "Cancelled" &&
+                          b.status !== "Completed" && (
+                            <button
+                              aria-label={`Cancel booking ${b.orderId}`}
+                              className="inline-flex h-8 items-center justify-center border border-[#111111] bg-[#F9F9F8] px-2.5 font-mono text-[10px] font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
+                              type="button"
+                              onClick={() =>
+                                void patchBooking(b.id, {
+                                  status: "Cancelled",
+                                  ...(b.paidAmount && b.paidAmount > 0
+                                    ? { paymentStatus: "Refunded" }
+                                    : {}),
+                                })
+                              }
+                            >
+                              CANCEL
+                            </button>
+                          )}
+                        <button
+                          aria-label={`Delete booking ${b.orderId}`}
+                          className="inline-flex h-8 w-8 items-center justify-center border border-[#111111] bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
+                          type="button"
+                          onClick={() => void handleDelete(b)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

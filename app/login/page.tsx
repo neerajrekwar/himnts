@@ -17,48 +17,79 @@ import {
 
 import { SwissSubHeader } from "@/components/himnts/SwissSubHeader";
 import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
+import { getUserPortalPath } from "@/lib/user-portal";
+
+function getSafeRedirectTarget(fallbackPath = "/account"): string {
+  if (typeof window === "undefined") return fallbackPath;
+  const raw = new URLSearchParams(window.location.search).get("redirect") || "";
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  return fallbackPath;
+}
 
 export default function UserLoginPage() {
   const router = useRouter();
-  const { isAuthenticated, user, loginWithRole, registerUser } = useRoleAuth();
+  const { authLoading, isAuthenticated, user, loginWithRole, registerUser } =
+    useRoleAuth();
 
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isAuthenticated && user?.role === "user") {
-      router.replace("/account");
+    if (!authLoading && isAuthenticated && user?.role === "user") {
+      router.replace(getSafeRedirectTarget(getUserPortalPath(user)));
     }
-  }, [isAuthenticated, user, router]);
+  }, [authLoading, isAuthenticated, user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!password) {
+      setError("Please enter your password.");
       return;
     }
 
     if (mode === "register") {
       if (name.trim().length < 2) {
-        setError("Please enter your full name.");
+        setError("Full name is required (at least 2 characters).");
         return;
       }
+
+      const phoneDigits = phone.replace(/\D/g, "");
+      if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+        setError("A valid 10-digit mobile number is required for booking match.");
+        return;
+      }
+
       if (password.length < 8) {
         setError("Password must be at least 8 characters.");
         return;
       }
+
+      if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+
       setSubmitting(true);
       const res = await registerUser({
         name: name.trim(),
-        email: email.trim(),
+        email: trimmedEmail,
         password,
         phone: phone.trim(),
       });
@@ -67,18 +98,18 @@ export default function UserLoginPage() {
         setError(res.error || "Unable to create customer account.");
         return;
       }
-      router.push("/account");
+      router.push(getSafeRedirectTarget(getUserPortalPath(res.user)));
       return;
     }
 
     setSubmitting(true);
-    const res = await loginWithRole("user", email.trim(), password);
+    const res = await loginWithRole("user", trimmedEmail, password);
     setSubmitting(false);
     if (!res.ok) {
       setError(res.error || "Invalid email or password.");
       return;
     }
-    router.push("/account");
+    router.push(getSafeRedirectTarget(getUserPortalPath(res.user)));
   };
 
   return (
@@ -183,13 +214,24 @@ export default function UserLoginPage() {
           </div>
 
           <form className="p-6 sm:p-8 space-y-4 my-auto" onSubmit={handleSubmit}>
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              <span>
+                {mode === "register"
+                  ? "CUSTOMER REGISTRATION"
+                  : "CUSTOMER SIGN IN"}
+              </span>
+              <span className="text-[#FF4D00] font-bold">
+                * ALL FIELDS REQUIRED
+              </span>
+            </div>
+
             {mode === "register" && (
               <div>
                 <label
                   className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
                   htmlFor="user-name"
                 >
-                  FULL NAME
+                  FULL NAME <span className="text-[#FF4D00]">*</span>
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -197,6 +239,7 @@ export default function UserLoginPage() {
                     autoComplete="name"
                     className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     id="user-name"
+                    minLength={2}
                     placeholder="Ananya Verma"
                     required
                     type="text"
@@ -212,7 +255,7 @@ export default function UserLoginPage() {
                 className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
                 htmlFor="user-email"
               >
-                EMAIL ADDRESS
+                EMAIL ADDRESS <span className="text-[#FF4D00]">*</span>
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -220,7 +263,7 @@ export default function UserLoginPage() {
                   autoComplete="email"
                   className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   id="user-email"
-                  placeholder="customer@himnts.in"
+                  placeholder="you@example.com"
                   required
                   type="email"
                   value={email}
@@ -235,7 +278,8 @@ export default function UserLoginPage() {
                   className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
                   htmlFor="user-phone"
                 >
-                  MOBILE NUMBER (FOR BOOKING MATCH)
+                  MOBILE NUMBER (FOR BOOKING MATCH){" "}
+                  <span className="text-[#FF4D00]">*</span>
                 </label>
                 <div className="relative">
                   <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -243,7 +287,9 @@ export default function UserLoginPage() {
                     autoComplete="tel"
                     className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     id="user-phone"
+                    inputMode="tel"
                     placeholder="+91 98112 44210"
+                    required
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -257,7 +303,8 @@ export default function UserLoginPage() {
                 className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
                 htmlFor="user-password"
               >
-                PASSWORD {mode === "register" ? "(MIN 8 CHARS)" : ""}
+                PASSWORD {mode === "register" ? "(MIN 8 CHARS) " : ""}
+                <span className="text-[#FF4D00]">*</span>
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -267,6 +314,7 @@ export default function UserLoginPage() {
                   }
                   className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-11 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   id="user-password"
+                  minLength={mode === "register" ? 8 : undefined}
                   placeholder="Enter password"
                   required
                   type={showPassword ? "text" : "password"}
@@ -287,6 +335,31 @@ export default function UserLoginPage() {
                 </button>
               </div>
             </div>
+
+            {mode === "register" && (
+              <div>
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
+                  htmlFor="user-confirm-password"
+                >
+                  CONFIRM PASSWORD <span className="text-[#FF4D00]">*</span>
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    autoComplete="new-password"
+                    className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
+                    id="user-confirm-password"
+                    minLength={8}
+                    placeholder="Re-enter password"
+                    required
+                    type={showPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
 
             {error && (
               <p

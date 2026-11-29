@@ -15,12 +15,14 @@ import type {
   AdminCategory,
   AdminCoupon,
   AdminPackage,
+  AdminPackageGalleryImage,
   AdminResourceKey,
   AdminServiceArea,
   BlogStatus,
   BookingWorkflowStatus,
   CategoryGroup,
   CouponDiscountType,
+  CustomerReview,
   PackageStatus,
   PaymentStatus,
 } from "@/lib/admin-types";
@@ -33,6 +35,7 @@ const VALID_RESOURCES = new Set<AdminResourceKey>([
   "bookings",
   "service-areas",
   "addons",
+  "reviews",
 ]);
 
 const VALID_CATEGORY_GROUPS: CategoryGroup[] = [
@@ -87,6 +90,25 @@ function parseResource(raw: string): AdminResourceKey | null {
     : null;
 }
 
+function sanitizePackageGallery(raw: unknown): AdminPackageGalleryImage[] {
+  if (!Array.isArray(raw)) return [];
+  const items: AdminPackageGalleryImage[] = [];
+  for (let i = 0; i < raw.length && items.length < 16; i += 1) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const url = sanitizeSafeUrl(str(obj.url, 500));
+    if (!url) continue;
+    items.push({
+      id: str(obj.id, 60) || `img-${crypto.randomUUID().slice(0, 6)}`,
+      url,
+      alt: str(obj.alt, 180) || "Himnts decoration package photo",
+      caption: str(obj.caption, 140) || `Frame ${items.length + 1}`,
+    });
+  }
+  return items;
+}
+
 interface RouteContext {
   params: Promise<{ resource: string }>;
 }
@@ -105,8 +127,22 @@ export async function GET(req: NextRequest, context: RouteContext) {
   switch (resource) {
     case "categories":
       return NextResponse.json({ items: db.categories });
-    case "packages":
+    case "packages": {
+      const targetId = req.nextUrl.searchParams.get("id")?.trim();
+      if (targetId) {
+        const item = db.packages.find(
+          (p) => p.id === targetId || p.slug === targetId
+        );
+        if (!item) {
+          return NextResponse.json(
+            { error: "Package not found." },
+            { status: 404 }
+          );
+        }
+        return NextResponse.json({ item, categories: db.categories });
+      }
       return NextResponse.json({ items: db.packages, categories: db.categories });
+    }
     case "blogs":
       return NextResponse.json({ items: db.blogs });
     case "coupons":
@@ -117,6 +153,8 @@ export async function GET(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ items: db.serviceAreas });
     case "addons":
       return NextResponse.json({ items: db.addons });
+    case "reviews":
+      return NextResponse.json({ items: db.reviews ?? [] });
   }
 }
 
@@ -188,10 +226,15 @@ export async function POST(req: NextRequest, context: RouteContext) {
             .slice(0, 8)
         : [];
 
+      const gallery = sanitizePackageGallery(body.gallery);
+      const rawCover = sanitizeSafeUrl(str(body.coverImageUrl, 500));
+      const coverImageUrl = rawCover || gallery[0]?.url || "";
+
       const item: AdminPackage = {
         id: slugifyText(str(body.slug, 80) || title) || `pkg-${crypto.randomUUID().slice(0, 6)}`,
         title,
         slug: slugifyText(str(body.slug, 80) || title) || `pkg-${Date.now()}`,
+        sku: str(body.sku, 32) || undefined,
         categoryId: matchedCategory?.id ?? "cat-birthday",
         categoryName: matchedCategory?.name ?? str(body.categoryName, 90) ?? "Birthdays",
         price,
@@ -202,7 +245,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
           rawHighlights.length > 0
             ? rawHighlights
             : ["Professional Decorator Setup", "Wall-Safe 3M Adhesive"],
-        description: str(body.description, 500),
+        description: str(body.description, 1000),
+        coverImageUrl: coverImageUrl || undefined,
+        gallery: gallery.length > 0 ? gallery : undefined,
+        photoTag: str(body.photoTag, 60) || undefined,
+        wallSafety: str(body.wallSafety, 320) || undefined,
+        powerRequired: str(body.powerRequired, 240) || undefined,
+        rentedItemsNote: str(body.rentedItemsNote, 360) || undefined,
         status: oneOf(body.status, VALID_PACKAGE_STATUSES, "Active"),
         isFeatured: bool(body.isFeatured, false),
         sameDayEligible: bool(body.sameDayEligible, true),
@@ -384,6 +433,36 @@ export async function POST(req: NextRequest, context: RouteContext) {
       await writeAdminDb(db);
       return NextResponse.json({ item }, { status: 201 });
     }
+
+    case "reviews": {
+      const packageTitle = str(body.packageTitle, 120);
+      const title = str(body.title, 100);
+      const comment = str(body.comment, 600);
+      if (!packageTitle || title.length < 3 || comment.length < 10) {
+        return NextResponse.json(
+          { error: "Package title, headline (3+ chars), and comment (10+ chars) are required." },
+          { status: 400 }
+        );
+      }
+      const item: CustomerReview = {
+        id: `rev-${crypto.randomUUID().slice(0, 8)}`,
+        userId: auth.session.accountId,
+        userEmail: str(body.userEmail, 120) || auth.session.sub,
+        username: str(body.username, 40) || "admin",
+        customerName: str(body.customerName, 80) || auth.session.name,
+        neighborhood: str(body.neighborhood, 80) || "Delhi NCR",
+        packageTitle,
+        ...(str(body.orderId, 32) ? { orderId: str(body.orderId, 32) } : {}),
+        rating: num(body.rating, 5, 1, 5),
+        title,
+        comment,
+        createdAt: now,
+        updatedAt: now,
+      };
+      db.reviews = [item, ...(db.reviews ?? [])];
+      await writeAdminDb(db);
+      return NextResponse.json({ item }, { status: 201 });
+    }
   }
 }
 
@@ -463,10 +542,25 @@ export async function PUT(req: NextRequest, context: RouteContext) {
         body.mrp !== undefined
           ? Math.max(price, num(body.mrp, prev.mrp, price, 1000000))
           : Math.max(price, prev.mrp);
+      const hasGalleryField = Array.isArray(body.gallery);
+      const nextGallery = hasGalleryField
+        ? sanitizePackageGallery(body.gallery)
+        : prev.gallery;
+      const hasCoverField = typeof body.coverImageUrl === "string";
+      const nextCoverRaw = hasCoverField
+        ? sanitizeSafeUrl(str(body.coverImageUrl, 500))
+        : prev.coverImageUrl;
+      const resolvedCover =
+        nextCoverRaw || (nextGallery && nextGallery[0]?.url) || "";
+
       const updated: AdminPackage = {
         ...prev,
         title: str(body.title, 120) || prev.title,
         slug: slugifyText(str(body.slug, 80) || prev.slug) || prev.slug,
+        sku:
+          typeof body.sku === "string"
+            ? str(body.sku, 32) || undefined
+            : prev.sku,
         categoryId,
         categoryName: matchedCat?.name ?? prev.categoryName,
         price,
@@ -478,8 +572,27 @@ export async function PUT(req: NextRequest, context: RouteContext) {
           : prev.highlights,
         description:
           typeof body.description === "string"
-            ? str(body.description, 500)
+            ? str(body.description, 1000)
             : prev.description,
+        coverImageUrl: resolvedCover || undefined,
+        gallery:
+          nextGallery && nextGallery.length > 0 ? nextGallery : undefined,
+        photoTag:
+          typeof body.photoTag === "string"
+            ? str(body.photoTag, 60) || undefined
+            : prev.photoTag,
+        wallSafety:
+          typeof body.wallSafety === "string"
+            ? str(body.wallSafety, 320) || undefined
+            : prev.wallSafety,
+        powerRequired:
+          typeof body.powerRequired === "string"
+            ? str(body.powerRequired, 240) || undefined
+            : prev.powerRequired,
+        rentedItemsNote:
+          typeof body.rentedItemsNote === "string"
+            ? str(body.rentedItemsNote, 360) || undefined
+            : prev.rentedItemsNote,
         status: oneOf(body.status, VALID_PACKAGE_STATUSES, prev.status),
         isFeatured: bool(body.isFeatured, prev.isFeatured),
         sameDayEligible: bool(body.sameDayEligible, prev.sameDayEligible),
@@ -686,6 +799,27 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       await writeAdminDb(db);
       return NextResponse.json({ item: updated });
     }
+
+    case "reviews": {
+      const reviews = db.reviews ?? [];
+      const idx = reviews.findIndex((r) => r.id === id);
+      if (idx === -1) return NextResponse.json({ error: "Review not found." }, { status: 404 });
+      const prev = reviews[idx];
+      const updated: CustomerReview = {
+        ...prev,
+        packageTitle: str(body.packageTitle, 120) || prev.packageTitle,
+        customerName: str(body.customerName, 80) || prev.customerName,
+        neighborhood: str(body.neighborhood, 80) || prev.neighborhood,
+        rating: body.rating !== undefined ? num(body.rating, prev.rating, 1, 5) : prev.rating,
+        title: str(body.title, 100) || prev.title,
+        comment: str(body.comment, 600) || prev.comment,
+        updatedAt: now,
+      };
+      reviews[idx] = updated;
+      db.reviews = reviews;
+      await writeAdminDb(db);
+      return NextResponse.json({ item: updated });
+    }
   }
 }
 
@@ -748,6 +882,13 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
       const before = db.addons.length;
       db.addons = db.addons.filter((a) => a.id !== id);
       removed = db.addons.length < before;
+      break;
+    }
+    case "reviews": {
+      const reviews = db.reviews ?? [];
+      const before = reviews.length;
+      db.reviews = reviews.filter((r) => r.id !== id);
+      removed = db.reviews.length < before;
       break;
     }
   }

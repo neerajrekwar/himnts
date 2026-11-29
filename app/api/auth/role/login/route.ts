@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import {
+  attachRoleSessionCookie,
   createRoleSessionToken,
   isValidUserRole,
   toPublicAccount,
@@ -84,15 +85,20 @@ export async function POST(req: NextRequest) {
   const session = createRoleSessionToken({
     id: account.id,
     email: account.email,
+    username: account.username,
     name: account.name,
     role: account.role,
     crewName: account.crewName,
     phone: account.phone,
   });
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     token: session.token,
     user: toPublicAccount(account),
     expiresAt: session.expiresAt,
   });
+  if (account.role !== "admin") {
+    attachRoleSessionCookie(response, session.token);
+  }
+  return response;
 }

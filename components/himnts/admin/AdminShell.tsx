@@ -13,6 +13,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageSquare,
   Package,
   Settings,
   ShieldCheck,
@@ -40,7 +41,8 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { code: "06", label: "Bookings", href: "/admin/adm/bookings", icon: CalendarCheck2, section: "Operations" },
   { code: "07", label: "Service Areas", href: "/admin/adm/service-areas", icon: MapPin, section: "Operations" },
   { code: "08", label: "Add-Ons & Props", href: "/admin/adm/addons", icon: Sparkles, section: "Operations" },
-  { code: "09", label: "Site Settings", href: "/admin/adm/settings", icon: Settings, section: "Operations" },
+  { code: "09", label: "Reviews", href: "/admin/adm/reviews", icon: MessageSquare, section: "Operations" },
+  { code: "10", label: "Site Settings", href: "/admin/adm/settings", icon: Settings, section: "Operations" },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

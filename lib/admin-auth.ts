@@ -6,13 +6,16 @@ import type {
   RoleAccount,
   UserRole,
 } from "@/lib/admin-types";
+import { deriveAccountUsername } from "@/lib/user-portal";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+export const ROLE_SESSION_COOKIE = "himnts_role_session";
 const VALID_ROLES: UserRole[] = ["admin", "user", "worker"];
 
 export interface RoleSessionPayload {
   sub: string;
   accountId: string;
+  username: string;
   name: string;
   role: UserRole;
   crewName?: string;
@@ -51,10 +54,36 @@ export function isValidUserRole(value: unknown): value is UserRole {
   return typeof value === "string" && VALID_ROLES.includes(value as UserRole);
 }
 
+export function ensureUniqueUsername(
+  accounts: RoleAccount[],
+  baseInput: string,
+  excludeAccountId?: string
+): string {
+  const base = deriveAccountUsername(baseInput, baseInput, baseInput);
+  const taken = new Set(
+    accounts
+      .filter((a) => a.id !== excludeAccountId)
+      .map((a) =>
+        deriveAccountUsername(a.name, a.email, a.username).toLowerCase()
+      )
+  );
+  if (!taken.has(base)) return base;
+  let suffix = 2;
+  while (taken.has(`${base}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base}-${suffix}`;
+}
+
 export function toPublicAccount(account: RoleAccount): PublicRoleAccount {
   return {
     id: account.id,
     email: account.email,
+    username: deriveAccountUsername(
+      account.name,
+      account.email,
+      account.username
+    ),
     name: account.name,
     role: account.role,
     phone: account.phone,
@@ -105,6 +134,7 @@ function fromBase64Url(input: string): string {
 export function createRoleSessionToken(account: {
   id: string;
   email: string;
+  username?: string;
   name: string;
   role: UserRole;
   crewName?: string;
@@ -118,6 +148,11 @@ export function createRoleSessionToken(account: {
   const payload: RoleSessionPayload = {
     sub: account.email.toLowerCase(),
     accountId: account.id,
+    username: deriveAccountUsername(
+      account.name,
+      account.email,
+      account.username
+    ),
     name: account.name,
     role: account.role,
     ...(account.crewName ? { crewName: account.crewName } : {}),
@@ -200,13 +235,46 @@ export function extractBearerToken(req: NextRequest): string | null {
   return token.length > 0 ? token : null;
 }
 
+export function extractRoleToken(req: NextRequest): string | null {
+  const bearer = extractBearerToken(req);
+  if (bearer) return bearer;
+  const cookieToken = req.cookies.get(ROLE_SESSION_COOKIE)?.value?.trim();
+  return cookieToken && cookieToken.length > 0 ? cookieToken : null;
+}
+
+export function attachRoleSessionCookie(
+  res: NextResponse,
+  token: string
+): void {
+  res.cookies.set(ROLE_SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+}
+
+export function clearRoleSessionCookie(res: NextResponse): void {
+  res.cookies.set(ROLE_SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
+}
+
 export function requireRoleAuth(
   req: NextRequest,
-  allowedRoles: UserRole[]
+  allowedRoles: UserRole[],
+  options?: { bearerOnly?: boolean }
 ):
   | { ok: true; session: RoleSessionPayload }
   | { ok: false; response: NextResponse } {
-  const token = extractBearerToken(req);
+  const token = options?.bearerOnly
+    ? extractBearerToken(req)
+    : extractRoleToken(req);
   if (!token) {
     return {
       ok: false,
@@ -271,7 +339,7 @@ export function requireAdminAuth(
 ):
   | { ok: true; session: RoleSessionPayload }
   | { ok: false; response: NextResponse } {
-  return requireRoleAuth(req, ["admin"]);
+  return requireRoleAuth(req, ["admin"], { bearerOnly: true });
 }
 
 export function sanitizeSafeUrl(raw: string): string {
