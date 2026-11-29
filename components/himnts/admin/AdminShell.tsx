@@ -24,6 +24,7 @@ import {
 import { useAdminAuth } from "@/components/himnts/admin/AdminAuthContext";
 
 interface NavItem {
+  code: string;
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -31,15 +32,15 @@ interface NavItem {
 }
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
-  { label: "Overview", href: "/admin/adm", icon: LayoutDashboard, section: "Core" },
-  { label: "Packages", href: "/admin/adm/packages", icon: Package, section: "Core" },
-  { label: "Categories", href: "/admin/adm/categories", icon: FolderTree, section: "Core" },
-  { label: "Blog Postings", href: "/admin/adm/blogs", icon: FileText, section: "Core" },
-  { label: "Coupons", href: "/admin/adm/coupons", icon: Tag, section: "Core" },
-  { label: "Bookings", href: "/admin/adm/bookings", icon: CalendarCheck2, section: "Operations" },
-  { label: "Service Areas", href: "/admin/adm/service-areas", icon: MapPin, section: "Operations" },
-  { label: "Add-Ons & Props", href: "/admin/adm/addons", icon: Sparkles, section: "Operations" },
-  { label: "Site Settings", href: "/admin/adm/settings", icon: Settings, section: "Operations" },
+  { code: "01", label: "Overview", href: "/admin/adm", icon: LayoutDashboard, section: "Core" },
+  { code: "02", label: "Packages", href: "/admin/adm/packages", icon: Package, section: "Core" },
+  { code: "03", label: "Categories", href: "/admin/adm/categories", icon: FolderTree, section: "Core" },
+  { code: "04", label: "Blog Postings", href: "/admin/adm/blogs", icon: FileText, section: "Core" },
+  { code: "05", label: "Coupons", href: "/admin/adm/coupons", icon: Tag, section: "Core" },
+  { code: "06", label: "Bookings", href: "/admin/adm/bookings", icon: CalendarCheck2, section: "Operations" },
+  { code: "07", label: "Service Areas", href: "/admin/adm/service-areas", icon: MapPin, section: "Operations" },
+  { code: "08", label: "Add-Ons & Props", href: "/admin/adm/addons", icon: Sparkles, section: "Operations" },
+  { code: "09", label: "Site Settings", href: "/admin/adm/settings", icon: Settings, section: "Operations" },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -63,29 +64,34 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (statusLoading || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#272838] px-4 text-[#F9F8F8]">
-        <div className="w-full max-w-sm rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[#7E7F9A]/30 bg-[#272838]">
-            <ShieldCheck className="h-5 w-5 text-[#F3DE8A]" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F9F9F8] px-4 text-[#111111]">
+        <div className="w-full max-w-sm border border-[#111111] bg-white">
+          <div className="bg-[#111111] text-white px-5 py-3 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider">
+            <span>HIMNTS // ADMIN GATE</span>
+            <ShieldCheck className="h-4 w-4 text-[#FF4D00]" />
           </div>
-          <div>
-            <p className="font-display text-lg font-semibold text-[#F9F8F8]">
-              {statusLoading ? "Checking Admin Session" : "Admin Sign-In Required"}
-            </p>
-            <p className="mt-1 text-xs text-[#B5B6CA]">
-              {statusLoading
-                ? "Verifying workspace authorization..."
-                : "Redirecting to Himnts Admin Portal login."}
-            </p>
+          <div className="p-6 text-center space-y-4">
+            <div>
+              <p className="text-lg font-black uppercase tracking-tight text-[#111111]">
+                {statusLoading
+                  ? "CHECKING ADMIN SESSION"
+                  : "ADMIN SIGN-IN REQUIRED"}
+              </p>
+              <p className="mt-1 font-mono text-xs uppercase text-zinc-600">
+                {statusLoading
+                  ? "VERIFYING WORKSPACE AUTHORIZATION..."
+                  : "REDIRECTING TO HIMNTS ADMIN PORTAL LOGIN."}
+              </p>
+            </div>
+            {!statusLoading && (
+              <Link
+                className="inline-flex h-11 w-full items-center justify-center bg-[#FF4D00] font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/admin/login"
+              >
+                GO TO ADMIN LOGIN →
+              </Link>
+            )}
           </div>
-          {!statusLoading && (
-            <Link
-              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#EB9486] text-sm font-semibold text-[#272838] hover:bg-[#F2A79B]"
-              href="/admin/login"
-            >
-              Go to Admin Login
-            </Link>
-          )}
         </div>
       </div>
     );
@@ -99,132 +105,146 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const renderNavGroup = (section: "Core" | "Operations") => {
     const items = ADMIN_NAV_ITEMS.filter((item) => item.section === section);
     return (
-      <div className="space-y-1">
-        <p className="px-3 text-[11px] font-semibold tracking-wider text-[#A3A4BA] uppercase">
-          {section === "Core" ? "Website Content & Catalog" : "Operations & Config"}
+      <div>
+        <p className="border-b border-[#111111] bg-[#F9F9F8] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          {section === "Core"
+            ? "[01 // CONTENT & CATALOG]"
+            : "[02 // OPERATIONS & CONFIG]"}
         </p>
-        {items.map((item) => {
-          const active =
-            item.href === "/admin/adm"
-              ? pathname === "/admin/adm"
-              : Boolean(pathname?.startsWith(item.href));
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                active
-                  ? "bg-[#EB9486]/15 text-[#F9F8F8] border border-[#EB9486]/35"
-                  : "text-[#DFDFE8] border border-transparent hover:bg-[#323347] hover:text-[#F9F8F8]"
-              }`}
-              href={item.href}
-              onClick={() => setSidebarOpen(false)}
-            >
-              <Icon
-                className={`h-4 w-4 shrink-0 ${
-                  active ? "text-[#F3DE8A]" : "text-[#B5B6CA]"
+        <div className="divide-y divide-[#D4D4D8] border-b border-[#111111]">
+          {items.map((item) => {
+            const active =
+              item.href === "/admin/adm"
+                ? pathname === "/admin/adm"
+                : Boolean(pathname?.startsWith(item.href));
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                className={`flex h-11 items-center justify-between gap-3 px-4 font-mono text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00] ${
+                  active
+                    ? "bg-[#111111] text-white"
+                    : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
                 }`}
-              />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+                href={item.href}
+                onClick={() => setSidebarOpen(false)}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      active ? "text-[#FF4D00]" : "text-zinc-500"
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                <span
+                  className={`text-[10px] tabular-nums ${
+                    active ? "text-[#FF4D00]" : "text-zinc-400"
+                  }`}
+                >
+                  {item.code}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="flex min-h-screen bg-[#272838] text-[#F9F8F8]">
-      {/* Desktop Fixed Sidebar (256px) */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#7E7F9A]/30 bg-[#1F202E]">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[#7E7F9A]/30 px-5">
-          <Link className="flex items-center gap-2.5 whitespace-nowrap" href="/admin/adm">
+    <div className="flex min-h-screen bg-[#F9F9F8] text-[#111111] selection:bg-[#FF4D00] selection:text-white">
+      {/* Desktop Fixed Swiss Architectural Rail (256px) */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#111111] bg-white">
+        <div className="flex h-14 items-center gap-2.5 border-b border-[#111111] bg-[#111111] px-4 text-white">
+          <Link
+            className="flex items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+            href="/admin/adm"
+          >
             <span
               aria-hidden="true"
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#323347]"
+              className="flex h-6 w-6 items-center justify-center bg-white text-[#111111]"
             >
-              <span className="h-3.5 w-3.5 rotate-45 rounded-[3px] border-2 border-[#F3DE8A]" />
-              <span className="absolute h-1.5 w-1.5 rounded-full bg-[#EB9486]" />
+              <span className="h-2.5 w-2.5 bg-[#FF4D00]" />
             </span>
-            <span className="font-display text-lg font-semibold tracking-tight text-[#F9F8F8]">
-              Himnts Admin
+            <span className="font-sans text-sm font-black uppercase tracking-tight">
+              HIMNTS // ADM
             </span>
           </Link>
         </div>
 
-        <nav
-          aria-label="Admin sections"
-          className="flex-1 overflow-y-auto px-3 py-5 space-y-6"
-        >
+        <nav aria-label="Admin sections" className="flex-1 overflow-y-auto">
           {renderNavGroup("Core")}
           {renderNavGroup("Operations")}
         </nav>
 
-        <div className="border-t border-[#7E7F9A]/30 p-3.5 space-y-2.5">
-          <div className="px-2">
-            <p className="text-[11px] text-[#A3A4BA]">Signed in as</p>
-            <p className="text-xs font-medium text-[#F9F8F8] truncate">
+        <div className="border-t border-[#111111] bg-[#F9F9F8] p-4 space-y-3">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              ACTIVE OPERATOR
+            </p>
+            <p className="font-mono text-xs font-bold text-[#111111] truncate">
               {email || "admin@himnts.in"}
             </p>
           </div>
           <button
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-[#7E7F9A]/30 bg-[#323347] text-xs font-medium text-[#DFDFE8] transition-colors hover:border-[#EB9486]/50 hover:text-[#F9F8F8] cursor-pointer"
+            className="flex h-10 w-full items-center justify-center gap-2 border border-[#111111] bg-white font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
             type="button"
             onClick={() => void handleSignOut()}
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <span>SIGN OUT</span>
           </button>
         </div>
       </aside>
 
-      {/* Mobile Slide-Over Sidebar */}
+      {/* Mobile Slide-Over Rail */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/75"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[#7E7F9A]/30 bg-[#1F202E]">
-            <div className="flex h-16 items-center justify-between border-b border-[#7E7F9A]/30 px-5">
-              <span className="font-display text-lg font-semibold text-[#F9F8F8]">
-                Himnts Admin
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r-2 border-[#111111] bg-white">
+            <div className="flex h-14 items-center justify-between border-b border-[#111111] bg-[#111111] px-4 text-white">
+              <span className="font-sans text-sm font-black uppercase tracking-tight">
+                HIMNTS // ADM
               </span>
               <button
                 aria-label="Close navigation drawer"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8]"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setSidebarOpen(false)}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+            <nav className="flex-1 overflow-y-auto">
               {renderNavGroup("Core")}
               {renderNavGroup("Operations")}
             </nav>
-            <div className="border-t border-[#7E7F9A]/30 p-4">
+            <div className="border-t border-[#111111] p-4 bg-[#F9F9F8]">
               <button
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#7E7F9A]/30 bg-[#323347] text-xs font-semibold text-[#F9F8F8]"
+                className="flex h-10 w-full items-center justify-center gap-2 border border-[#111111] bg-white font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                 type="button"
                 onClick={() => void handleSignOut()}
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Sign Out</span>
+                <span>SIGN OUT</span>
               </button>
             </div>
           </aside>
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar Contract: Breadcrumb Left + Storefront Action Right */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#7E7F9A]/30 bg-[#272838]/92 px-4 sm:px-6 lg:px-8 backdrop-blur-md">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Sticky Architectural Top Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-stretch justify-between border-b border-[#111111] bg-white divide-x divide-[#111111]">
+          <div className="flex items-center gap-3 px-4 sm:px-6 min-w-0 flex-1">
             <button
               aria-label="Open admin navigation"
-              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] shrink-0"
+              className="inline-flex lg:hidden h-9 w-9 items-center justify-center border border-[#111111] bg-[#F9F9F8] text-[#111111] shrink-0 cursor-pointer"
               type="button"
               onClick={() => setSidebarOpen(true)}
             >
@@ -232,33 +252,36 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
             <nav
               aria-label="Admin breadcrumb"
-              className="flex items-center gap-1.5 text-sm min-w-0"
+              className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider min-w-0"
             >
               <Link
-                className="text-[#B5B6CA] hover:text-[#F9F8F8] whitespace-nowrap"
+                className="text-zinc-500 hover:text-[#FF4D00] whitespace-nowrap"
                 href="/admin/adm"
               >
-                Himnts Admin
+                HIMNTS ADM
               </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-[#7E7F9A] shrink-0" />
-              <span className="font-semibold text-[#F9F8F8] truncate">
-                {currentNav.label}
+              <ChevronRight className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+              <span className="font-bold text-[#111111] truncate">
+                {currentNav.code}. {currentNav.label}
               </span>
             </nav>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7E7F9A]/30 bg-[#323347] px-3 text-xs font-medium text-[#DFDFE8] transition-colors hover:border-[#F3DE8A]/60 hover:text-[#F9F8F8] whitespace-nowrap"
-              href="/"
-            >
-              <span>View Storefront</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#F3DE8A]" />
-            </Link>
+          <div className="hidden md:flex items-center gap-2 px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] bg-[#F9F9F8] shrink-0">
+            <span className="h-2 w-2 bg-[#FF4D00] animate-pulse" />
+            <span>LIVE CMS SYNC</span>
           </div>
+
+          <Link
+            className="flex items-center gap-2 bg-[#111111] px-4 sm:px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#FF4D00] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+            href="/"
+          >
+            <span>STOREFRONT</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1400px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

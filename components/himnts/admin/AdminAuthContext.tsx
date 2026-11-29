@@ -11,7 +11,6 @@ import {
 
 interface AdminSessionStatus {
   needsSetup: boolean;
-  envConfigured: boolean;
   suggestedEmail: string;
 }
 
@@ -22,7 +21,6 @@ interface AdminAuthContextValue {
   isAuthenticated: boolean;
   statusLoading: boolean;
   needsSetup: boolean;
-  envConfigured: boolean;
   suggestedEmail: string;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   setupFirstAdmin: (
@@ -44,7 +42,6 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [statusLoading, setStatusLoading] = useState(true);
   const [sessionStatus, setSessionStatus] = useState<AdminSessionStatus>({
     needsSetup: false,
-    envConfigured: false,
     suggestedEmail: "admin@himnts.in",
   });
 
@@ -57,7 +54,6 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         setSessionStatus({
           needsSetup: Boolean(data.needsSetup),
-          envConfigured: Boolean(data.envConfigured),
           suggestedEmail:
             typeof data.suggestedEmail === "string"
               ? data.suggestedEmail
@@ -79,7 +75,6 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         if (!active || !data) return;
         setSessionStatus({
           needsSetup: Boolean(data.needsSetup),
-          envConfigured: Boolean(data.envConfigured),
           suggestedEmail:
             typeof data.suggestedEmail === "string"
               ? data.suggestedEmail
@@ -193,7 +188,6 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: Boolean(token),
       statusLoading,
       needsSetup: sessionStatus.needsSetup,
-      envConfigured: sessionStatus.envConfigured,
       suggestedEmail: sessionStatus.suggestedEmail,
       login,
       setupFirstAdmin,

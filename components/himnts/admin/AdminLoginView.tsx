@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@heroui/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,7 +10,7 @@ import {
   EyeOff,
   Lock,
   Mail,
-  ShieldCheck,
+  Terminal,
 } from "lucide-react";
 
 import { useAdminAuth } from "@/components/himnts/admin/AdminAuthContext";
@@ -22,7 +21,6 @@ export function AdminLoginView() {
     isAuthenticated,
     statusLoading,
     needsSetup,
-    envConfigured,
     suggestedEmail,
     login,
     setupFirstAdmin,
@@ -87,182 +85,202 @@ export function AdminLoginView() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#272838] px-4 py-8 text-[#F9F8F8]">
-      {/* Top Link Back to Storefront */}
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <Link
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B5B6CA] transition-colors hover:text-[#F9F8F8]"
-          href="/"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Himnts Storefront</span>
-        </Link>
-        <span className="text-xs text-[#A3A4BA]">Admin Console</span>
-      </div>
-
-      {/* Main Centered Login / First-Run Claim Card */}
-      <div className="mx-auto my-8 w-full max-w-md rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 sm:p-8 shadow-2xl">
-        {/* Brand Header */}
-        <div className="flex items-center gap-3 pb-6 border-b border-[#7E7F9A]/30">
-          <span
-            aria-hidden="true"
-            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#7E7F9A]/30 bg-[#272838] shrink-0"
+    <div className="flex min-h-screen flex-col justify-between bg-[#F9F9F8] text-[#111111] selection:bg-[#FF4D00] selection:text-white">
+      {/* Top Bordered Utility Bar */}
+      <header className="w-full border-b border-[#111111] bg-white">
+        <div className="flex items-stretch justify-between divide-x divide-[#111111]">
+          <Link
+            className="flex items-center gap-2 px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+            href="/"
           >
-            <span className="h-4 w-4 rotate-45 rounded-[3px] border-2 border-[#F3DE8A]" />
-            <span className="absolute h-1.5 w-1.5 rounded-full bg-[#EB9486]" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-[#F3DE8A]">
-              {needsSetup ? "First-Run Admin Setup" : "Restricted Access"}
-            </p>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[#F9F8F8]">
-              {needsSetup ? "Claim Himnts Admin" : "Sign In to Himnts Admin"}
-            </h1>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>STOREFRONT</span>
+          </Link>
+          <div className="flex items-center gap-2 px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600">
+            <span className="h-2 w-2 bg-[#FF4D00]" />
+            <span>HIMNTS {"//"} ADMIN PORTAL</span>
           </div>
         </div>
+      </header>
 
-        {statusLoading ? (
-          <div className="py-12 text-center text-sm text-[#B5B6CA]">
-            Verifying admin configuration...
+      {/* Main Centered Architectural Gate Card */}
+      <main className="mx-auto my-10 w-full max-w-md px-4">
+        <div className="border-2 border-[#111111] bg-white">
+          {/* Header Band */}
+          <div className="bg-[#111111] text-white px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-7 w-7 items-center justify-center bg-white shrink-0"
+              >
+                <span className="h-3 w-3 bg-[#FF4D00]" />
+              </span>
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#FF4D00]">
+                  {needsSetup ? "FIRST-RUN ADMIN SETUP" : "RESTRICTED ACCESS"}
+                </p>
+                <h1 className="text-lg font-black uppercase tracking-tight">
+                  {needsSetup ? "CLAIM HIMNTS ADMIN" : "ADMIN SIGN IN"}
+                </h1>
+              </div>
+            </div>
           </div>
-        ) : (
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-            {needsSetup && (
-              <div className="rounded-xl border border-[#F3DE8A]/30 bg-[#F3DE8A]/10 p-3.5 text-xs leading-relaxed text-[#F3DE8A]">
-                <p className="font-semibold text-[#F9F8F8]">
-                  One-time workspace setup
-                </p>
-                <p className="mt-1 text-[#DFDFE8]">
-                  Create your administrator password below to lock this portal.
-                  Your password is hashed server-side using scrypt and can be
-                  overridden anytime via{" "}
-                  <code className="font-mono text-[#F3DE8A]">ADMIN_PASSCODE</code>{" "}
-                  in environment secrets.
-                </p>
-              </div>
-            )}
 
-            {envConfigured && (
-              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-300 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>
-                  Protected by server-side environment credentials.
-                </span>
-              </div>
-            )}
-
-            <div>
-              <label
-                className="block text-xs font-medium text-[#DFDFE8] mb-1.5"
-                htmlFor="admin-email"
-              >
-                Admin Email
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B5B6CA]" />
-                <input
-                  autoComplete="email"
-                  className="h-11 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-                  id="admin-email"
-                  placeholder="admin@himnts.in"
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                />
-              </div>
+          {statusLoading ? (
+            <div className="p-10 text-center font-mono text-xs uppercase tracking-wider text-zinc-500">
+              VERIFYING ADMIN CONFIGURATION...
             </div>
+          ) : (
+            <form className="p-6 space-y-5" onSubmit={handleSubmit}>
+              {needsSetup && (
+                <div className="border border-[#111111] bg-[#F9F9F8] p-3.5 space-y-2 text-xs leading-relaxed text-[#111111]">
+                  <p className="font-mono font-bold uppercase text-[#FF4D00] flex items-center gap-1.5">
+                    <Terminal className="h-3.5 w-3.5" />
+                    <span>FIRST-RUN ADMIN CLAIM OR TERMINAL SEED</span>
+                  </p>
+                  <p className="text-zinc-700">
+                    Create your first admin account below (stored as a salted
+                    scrypt hash — no env password needed), or seed via terminal:
+                  </p>
+                  <code className="block border border-[#111111] bg-white p-2 font-mono text-[11px] text-[#111111] break-all">
+                    npm run admin:cli -- account create --role admin --email
+                    admin@himnts.in --password YourPassword123
+                  </code>
+                </div>
+              )}
 
-            <div>
-              <label
-                className="block text-xs font-medium text-[#DFDFE8] mb-1.5"
-                htmlFor="admin-password"
-              >
-                {needsSetup ? "Create Admin Password (min 8 chars)" : "Password"}
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B5B6CA]" />
-                <input
-                  autoComplete={needsSetup ? "new-password" : "current-password"}
-                  className="h-11 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] pl-10 pr-11 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-                  id="admin-password"
-                  placeholder={needsSetup ? "Enter a strong password" : "Enter admin password"}
-                  required
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {needsSetup && (
               <div>
                 <label
-                  className="block text-xs font-medium text-[#DFDFE8] mb-1.5"
-                  htmlFor="admin-confirm-password"
+                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
+                  htmlFor="admin-email"
                 >
-                  Confirm Password
+                  ADMIN EMAIL
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B5B6CA]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
-                    autoComplete="new-password"
-                    className="h-11 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-                    id="admin-confirm-password"
-                    placeholder="Re-enter password"
+                    autoComplete="email"
+                    className="h-11 w-full border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
+                    id="admin-email"
+                    placeholder="admin@himnts.in"
                     required
-                    type={showPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmailInput(e.target.value)}
                   />
                 </div>
               </div>
-            )}
 
-            {error && (
-              <p
-                className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3.5 py-2.5 text-xs text-[#F5B7AD]"
-                role="alert"
+              <div>
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
+                  htmlFor="admin-password"
+                >
+                  {needsSetup
+                    ? "CREATE ADMIN PASSWORD (MIN 8 CHARS)"
+                    : "PASSWORD"}
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    autoComplete={needsSetup ? "new-password" : "current-password"}
+                    className="h-11 w-full border border-[#111111] bg-[#F9F9F8] pl-10 pr-11 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
+                    id="admin-password"
+                    placeholder={
+                      needsSetup ? "Enter a strong password" : "Enter password"
+                    }
+                    required
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#111111] cursor-pointer"
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {needsSetup && (
+                <div>
+                  <label
+                    className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
+                    htmlFor="admin-confirm-password"
+                  >
+                    CONFIRM PASSWORD
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      autoComplete="new-password"
+                      className="h-11 w-full border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
+                      id="admin-confirm-password"
+                      placeholder="Re-enter password"
+                      required
+                      type={showPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p
+                  className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2.5 font-mono text-xs font-bold text-[#FF4D00]"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
+
+              <button
+                className="flex h-12 w-full items-center justify-between bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                disabled={submitting}
+                type="submit"
               >
-                {error}
-              </p>
-            )}
+                <span>
+                  {submitting
+                    ? needsSetup
+                      ? "SECURING WORKSPACE..."
+                      : "SIGNING IN..."
+                    : needsSetup
+                      ? "CREATE ADMIN ACCOUNT & ENTER"
+                      : "SIGN IN TO DASHBOARD"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
 
-            <Button
-              className="mt-2 h-11 w-full rounded-xl bg-[#EB9486] text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] transition-colors flex items-center justify-center gap-2"
-              isDisabled={submitting}
-              type="submit"
-            >
-              <span>
-                {submitting
-                  ? needsSetup
-                    ? "Securing Workspace..."
-                    : "Signing In..."
-                  : needsSetup
-                    ? "Create Admin Account & Enter"
-                    : "Sign In to Dashboard"}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </form>
-        )}
-      </div>
+              <div className="border-t border-[#111111] pt-4 flex items-center justify-between font-mono text-[11px] uppercase">
+                <Link
+                  className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
+                  href="/login"
+                >
+                  USER (/login)
+                </Link>
+                <Link
+                  className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
+                  href="/wks/login"
+                >
+                  WORKER (/wks/login)
+                </Link>
+              </div>
+            </form>
+          )}
+        </div>
+      </main>
 
-      <p className="text-center text-xs text-[#A3A4BA]">
-        Himnts Celebrations Management Console · Server-verified Bearer sessions
-      </p>
+      <footer className="border-t border-[#111111] bg-white px-6 py-3 text-center font-mono text-[11px] uppercase tracking-wider text-zinc-600">
+        HIMNTS CELEBRATIONS MANAGEMENT CONSOLE {"//"} ROLE-BASED BEARER SESSIONS
+      </footer>
     </div>
   );
 }

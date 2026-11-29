@@ -26,6 +26,11 @@ const REDIS_STORE_KEY = "himnts:admin:cms:v1";
 const LOCAL_FALLBACK_FILE = path.join(os.tmpdir(), "himnts-admin-store.json");
 
 const RESOURCE_MAP = {
+  accounts: "accounts",
+  account: "accounts",
+  users: "accounts",
+  user: "accounts",
+  roles: "accounts",
   categories: "categories",
   category: "categories",
   packages: "packages",
@@ -44,6 +49,7 @@ const RESOURCE_MAP = {
   settings: "settings",
 };
 
+const VALID_ROLES = ["admin", "user", "worker"];
 const VALID_CATEGORY_GROUPS = ["Wedding", "Personal", "Corporate", "Festive", "Custom"];
 const VALID_PACKAGE_STATUSES = ["Active", "Draft", "Archived"];
 const VALID_BLOG_STATUSES = ["Published", "Draft", "Scheduled"];
@@ -159,6 +165,7 @@ function createInitialSeed() {
   const now = new Date().toISOString();
   return {
     credential: null,
+    accounts: [],
     categories: [
       {
         id: "cat-birthday",
@@ -884,13 +891,143 @@ function createInitialSeed() {
   };
 }
 
+function normalizeDb(db) {
+  const accounts = Array.isArray(db.accounts) ? [...db.accounts] : [];
+  if (db.credential && db.credential.email && db.credential.hash && db.credential.salt) {
+    const legacyEmail = String(db.credential.email).trim().toLowerCase();
+    const exists = accounts.some(
+      (acc) => String(acc.email).toLowerCase() === legacyEmail && acc.role === "admin"
+    );
+    if (!exists) {
+      accounts.unshift({
+        id: "acc-admin-primary",
+        email: legacyEmail,
+        name: "Himnts Admin",
+        role: "admin",
+        phone: "",
+        crewName: "",
+        isActive: true,
+        salt: db.credential.salt,
+        hash: db.credential.hash,
+        createdAt: db.credential.createdAt || new Date().toISOString(),
+        updatedAt: db.credential.createdAt || new Date().toISOString(),
+      });
+    }
+  }
+  return {
+    ...db,
+    credential: db.credential ?? null,
+    accounts,
+  };
+}
+
+function sanitizeAccountForOutput(acc) {
+  if (!acc) return acc;
+  return {
+    id: acc.id,
+    email: acc.email,
+    name: acc.name,
+    role: acc.role,
+    phone: acc.phone,
+    crewName: acc.crewName,
+    isActive: acc.isActive,
+    createdAt: acc.createdAt,
+    updatedAt: acc.updatedAt,
+  };
+}
+
+function upsertRoleAccount(db, { role, email, password, name, phone, crewName, isActive = true }) {
+  const normalizedRole = String(role || "").trim().toLowerCase();
+  if (!VALID_ROLES.includes(normalizedRole)) {
+    throw new Error(`Invalid role "${role}". Use one of: ${VALID_ROLES.join(", ")}`);
+  }
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error(`Invalid email address for ${normalizedRole}: "${email}"`);
+  }
+  const pass = String(password || "");
+  if (pass.length < 8 || pass.length > 128) {
+    throw new Error(`Password for ${normalizedRole} (${normalizedEmail}) must be 8–128 characters.`);
+  }
+
+  const now = new Date().toISOString();
+  const { salt, hash } = hashPassword(pass);
+  const defaultName =
+    normalizedRole === "admin"
+      ? "Himnts Admin"
+      : normalizedRole === "worker"
+        ? "Himnts Decorator"
+        : "Himnts Customer";
+  const prefix =
+    normalizedRole === "admin"
+      ? "acc-adm"
+      : normalizedRole === "worker"
+        ? "acc-wks"
+        : "acc-usr";
+
+  const existingIdx = db.accounts.findIndex(
+    (acc) => String(acc.email).toLowerCase() === normalizedEmail
+  );
+
+  let saved;
+  if (existingIdx !== -1) {
+    const prev = db.accounts[existingIdx];
+    saved = {
+      ...prev,
+      email: normalizedEmail,
+      role: normalizedRole,
+      name: String(name || prev.name || defaultName).trim(),
+      phone: phone !== undefined ? String(phone).trim() : prev.phone || "",
+      crewName:
+        crewName !== undefined
+          ? String(crewName).trim()
+          : normalizedRole === "worker"
+            ? prev.crewName || "Vikram & Team A"
+            : "",
+      isActive: toBoolean(isActive, prev.isActive ?? true),
+      salt,
+      hash,
+      updatedAt: now,
+    };
+    db.accounts[existingIdx] = saved;
+  } else {
+    saved = {
+      id: `${prefix}-${crypto.randomBytes(4).toString("hex")}`,
+      email: normalizedEmail,
+      name: String(name || defaultName).trim(),
+      role: normalizedRole,
+      phone: String(phone || "").trim(),
+      crewName:
+        normalizedRole === "worker"
+          ? String(crewName || "Vikram & Team A").trim()
+          : "",
+      isActive: toBoolean(isActive, true),
+      salt,
+      hash,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.accounts = [saved, ...db.accounts];
+  }
+
+  if (normalizedRole === "admin") {
+    db.credential = {
+      email: saved.email,
+      salt: saved.salt,
+      hash: saved.hash,
+      createdAt: saved.createdAt,
+    };
+  }
+  return saved;
+}
+
 async function readDb() {
   const redis = getRedisClient();
   if (redis) {
     try {
       const stored = await redis.get(REDIS_STORE_KEY);
       if (stored && Array.isArray(stored.categories)) {
-        return stored;
+        return normalizeDb(stored);
       }
     } catch (err) {
       console.warn("[warn] Upstash Redis read failed, falling back to local file:", err.message);
@@ -901,7 +1038,7 @@ async function readDb() {
     const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.categories)) {
-      return parsed;
+      return normalizeDb(parsed);
     }
   } catch {
     // Store not created yet
@@ -987,7 +1124,7 @@ function findItemIndex(list, identifier) {
   const target = String(identifier || "").trim().toLowerCase();
   if (!target) return -1;
   return list.findIndex((item) => {
-    const candidates = [item.id, item.slug, item.code, item.orderId]
+    const candidates = [item.id, item.slug, item.code, item.orderId, item.email]
       .filter(Boolean)
       .map((v) => String(v).toLowerCase());
     return candidates.includes(target);
@@ -1211,6 +1348,15 @@ function buildRecord(resourceKey, data, db, existing = null) {
 
 function summarizeRow(resourceKey, item) {
   switch (resourceKey) {
+    case "accounts":
+      return {
+        id: item.id,
+        role: item.role.toUpperCase(),
+        email: item.email,
+        name: item.name,
+        crew: item.crewName || "—",
+        active: item.isActive,
+      };
     case "categories":
       return {
         id: item.id,
@@ -1292,8 +1438,9 @@ async function cmdSeed(flags) {
   if (force || !existing) {
     db = {
       ...seed,
-      // Preserve existing credential unless explicitly resetting with --reset-auth
+      // Preserve existing role accounts unless explicitly resetting with --reset-auth
       credential: flags["reset-auth"] ? null : existing?.credential || null,
+      accounts: flags["reset-auth"] ? [] : existing?.accounts || [],
     };
     for (const key of [
       "categories",
@@ -1307,7 +1454,7 @@ async function cmdSeed(flags) {
       summary.added[key] = db[key].length;
     }
   } else {
-    db = { ...existing };
+    db = { ...existing, accounts: Array.isArray(existing.accounts) ? [...existing.accounts] : [] };
     for (const key of [
       "categories",
       "packages",
@@ -1328,44 +1475,50 @@ async function cmdSeed(flags) {
     }
   }
 
-  // Optional admin credential seeding (never hardcoded — only when provided via flags or env)
-  const adminEmail =
-    typeof flags["admin-email"] === "string"
-      ? flags["admin-email"].trim().toLowerCase()
-      : process.env.ADMIN_EMAIL?.trim().toLowerCase() || "";
-  const adminPassword =
-    typeof flags["admin-password"] === "string"
-      ? flags["admin-password"]
-      : flags["use-env-passcode"]
-        ? process.env.ADMIN_PASSCODE?.trim() || ""
-        : "";
+  // Optional terminal role account seeding (never from .env, never hardcoded)
+  const seededAccounts = [];
 
-  let credentialSeeded = false;
-  if (adminPassword) {
-    if (adminPassword.length < 8) {
-      throw new Error("Admin password must be at least 8 characters long.");
-    }
-    const emailToStore = adminEmail || db.credential?.email || "admin@himnts.in";
-    if (!emailToStore.includes("@")) {
-      throw new Error("Admin email must be a valid email address.");
-    }
-    const { salt, hash } = hashPassword(adminPassword);
-    db.credential = {
-      email: emailToStore,
-      salt,
-      hash,
-      createdAt: new Date().toISOString(),
-    };
-    credentialSeeded = true;
+  if (typeof flags["admin-password"] === "string" && flags["admin-password"]) {
+    const saved = upsertRoleAccount(db, {
+      role: "admin",
+      email: flags["admin-email"] || "admin@himnts.in",
+      password: flags["admin-password"],
+      name: flags["admin-name"] || "Himnts Admin",
+    });
+    seededAccounts.push(saved);
+  }
+
+  if (typeof flags["worker-password"] === "string" && flags["worker-password"]) {
+    const saved = upsertRoleAccount(db, {
+      role: "worker",
+      email: flags["worker-email"] || "worker@himnts.in",
+      password: flags["worker-password"],
+      name: flags["worker-name"] || "Vikram Field Lead",
+      crewName: flags["worker-crew"] || "Vikram & Team A",
+      phone: flags["worker-phone"] || "+91 98100 11223",
+    });
+    seededAccounts.push(saved);
+  }
+
+  if (typeof flags["user-password"] === "string" && flags["user-password"]) {
+    const saved = upsertRoleAccount(db, {
+      role: "user",
+      email: flags["user-email"] || "customer@himnts.in",
+      password: flags["user-password"],
+      name: flags["user-name"] || "Ananya Verma",
+      phone: flags["user-phone"] || "+91 98112 44210",
+    });
+    seededAccounts.push(saved);
   }
 
   const driver = await writeDb(db);
 
-  console.log(`\n✓ Himnts Admin Seed completed (${summary.mode}) via [${driver}]`);
+  console.log(`\n✓ Himnts Terminal Seed completed (${summary.mode}) via [${driver}]`);
   if (driver === "server-file") {
     console.log(`  Store path: ${LOCAL_FALLBACK_FILE}`);
   }
   console.table([
+    { collection: "accounts (RBAC)", total: db.accounts.length, seededNow: seededAccounts.length },
     { collection: "categories", total: db.categories.length, seededNow: summary.added.categories },
     { collection: "packages", total: db.packages.length, seededNow: summary.added.packages },
     { collection: "blogs", total: db.blogs.length, seededNow: summary.added.blogs },
@@ -1375,16 +1528,17 @@ async function cmdSeed(flags) {
     { collection: "addons", total: db.addons.length, seededNow: summary.added.addons },
   ]);
 
-  if (credentialSeeded) {
-    console.log(`✓ Admin credential saved (salted scrypt hash) for: ${db.credential.email}`);
-  } else if (process.env.ADMIN_PASSCODE?.trim()) {
-    console.log("ℹ ADMIN_PASSCODE environment variable is active for /admin/login.");
-  } else if (db.credential) {
-    console.log(`ℹ Existing admin account preserved: ${db.credential.email}`);
+  if (seededAccounts.length > 0) {
+    console.log("✓ Role accounts seeded (salted scrypt hashes):");
+    console.table(seededAccounts.map((acc) => summarizeRow("accounts", acc)));
+  } else if (db.accounts.length > 0) {
+    console.log(`ℹ Existing role accounts preserved (${db.accounts.length} total).`);
   } else {
     console.log(
-      "ℹ No admin password stored yet. Claim one at /admin/login or run:\n" +
-        "  npm run admin:cli -- admin set --email admin@himnts.in --password <min-8-chars>"
+      "ℹ No role accounts seeded yet. Seed admin, worker, or user accounts anytime via terminal:\n" +
+        "  npm run admin:cli -- account create --role admin  --email admin@himnts.in  --password <8+ chars>\n" +
+        "  npm run admin:cli -- account create --role worker --email worker@himnts.in --password <8+ chars> --crew \"Vikram & Team A\"\n" +
+        "  npm run admin:cli -- account create --role user   --email user@himnts.in   --password <8+ chars>"
     );
   }
 }
@@ -1392,15 +1546,18 @@ async function cmdSeed(flags) {
 async function cmdStatus() {
   const db = await ensureDb();
   const driver = getStorageDriver();
-  console.log(`\nHimnts Admin Store Status`);
-  console.log(`  Driver        : ${driver}${driver === "server-file" ? ` (${LOCAL_FALLBACK_FILE})` : ""}`);
+  const countsByRole = {
+    admin: db.accounts.filter((a) => a.role === "admin").length,
+    worker: db.accounts.filter((a) => a.role === "worker").length,
+    user: db.accounts.filter((a) => a.role === "user").length,
+  };
+  console.log(`\nHimnts Store & RBAC Status`);
+  console.log(`  Driver          : ${driver}${driver === "server-file" ? ` (${LOCAL_FALLBACK_FILE})` : ""}`);
   console.log(
-    `  Env Passcode  : ${process.env.ADMIN_PASSCODE?.trim() ? "Configured (overrides local hash)" : "Not set"}`
-  );
-  console.log(
-    `  Stored Admin  : ${db.credential ? `${db.credential.email} (created ${db.credential.createdAt})` : "Not claimed yet"}`
+    `  Role Accounts   : admin=${countsByRole.admin} | worker=${countsByRole.worker} | user=${countsByRole.user}`
   );
   console.table([
+    { resource: "accounts", count: db.accounts.length },
     { resource: "categories", count: db.categories.length },
     { resource: "packages", count: db.packages.length },
     { resource: "blogs", count: db.blogs.length },
@@ -1411,47 +1568,187 @@ async function cmdStatus() {
   ]);
 }
 
+async function cmdAccount(subAction, arg2, flags) {
+  const db = await ensureDb();
+  const action = (subAction || "list").toLowerCase();
+
+  if (action === "list" || action === "ls") {
+    const roleFilter = typeof flags.role === "string" ? flags.role.trim().toLowerCase() : "";
+    const filtered = roleFilter
+      ? db.accounts.filter((acc) => acc.role === roleFilter)
+      : db.accounts;
+    console.log(`\nRole Accounts (${filtered.length}${roleFilter ? ` · role=${roleFilter}` : ""}):`);
+    if (filtered.length === 0) {
+      console.log("  (no accounts found)");
+      return;
+    }
+    console.table(filtered.map((acc) => summarizeRow("accounts", acc)));
+    return;
+  }
+
+  if (action === "create" || action === "add" || action === "set") {
+    const role = String(flags.role || "user").trim().toLowerCase();
+    const email = String(flags.email || "").trim().toLowerCase();
+    const password = String(flags.password || "");
+    if (!email) {
+      throw new Error("Please pass --email <address>");
+    }
+    if (!password) {
+      throw new Error("Please pass --password <min-8-chars>");
+    }
+    const saved = upsertRoleAccount(db, {
+      role,
+      email,
+      password,
+      name: flags.name,
+      phone: flags.phone,
+      crewName: flags.crew ?? flags.crewName,
+      isActive: flags.active ?? true,
+    });
+    await writeDb(db);
+    console.log(`✓ Saved ${saved.role.toUpperCase()} account (${saved.id}):`);
+    console.log(JSON.stringify(sanitizeAccountForOutput(saved), null, 2));
+    return;
+  }
+
+  if (action === "update" || action === "edit") {
+    const identifier = arg2 || flags.email || flags.id;
+    if (!identifier) {
+      throw new Error("Usage: account update <id|email> [--name ...] [--role ...] [--crew ...] [--phone ...] [--active true|false]");
+    }
+    const idx = findItemIndex(db.accounts, identifier);
+    if (idx === -1) {
+      throw new Error(`Account "${identifier}" not found.`);
+    }
+    const prev = db.accounts[idx];
+    const nextRole = flags.role ? String(flags.role).trim().toLowerCase() : prev.role;
+    if (!VALID_ROLES.includes(nextRole)) {
+      throw new Error(`Invalid role "${nextRole}". Use: ${VALID_ROLES.join(", ")}`);
+    }
+    const updated = {
+      ...prev,
+      role: nextRole,
+      name: flags.name !== undefined ? String(flags.name).trim() : prev.name,
+      phone: flags.phone !== undefined ? String(flags.phone).trim() : prev.phone,
+      crewName:
+        flags.crew !== undefined
+          ? String(flags.crew).trim()
+          : flags.crewName !== undefined
+            ? String(flags.crewName).trim()
+            : prev.crewName,
+      isActive: flags.active !== undefined ? toBoolean(flags.active, prev.isActive) : prev.isActive,
+      updatedAt: new Date().toISOString(),
+    };
+    if (typeof flags.password === "string" && flags.password.length > 0) {
+      if (flags.password.length < 8) {
+        throw new Error("Password must be at least 8 characters.");
+      }
+      const { salt, hash } = hashPassword(flags.password);
+      updated.salt = salt;
+      updated.hash = hash;
+    }
+    db.accounts[idx] = updated;
+    await writeDb(db);
+    console.log(`✓ Updated account (${updated.id}):`);
+    console.log(JSON.stringify(sanitizeAccountForOutput(updated), null, 2));
+    return;
+  }
+
+  if (action === "set-password" || action === "passwd") {
+    const identifier = arg2 || flags.email || flags.id;
+    const password = String(flags.password || "");
+    if (!identifier || password.length < 8) {
+      throw new Error("Usage: account set-password <id|email> --password <min-8-chars>");
+    }
+    const idx = findItemIndex(db.accounts, identifier);
+    if (idx === -1) {
+      throw new Error(`Account "${identifier}" not found.`);
+    }
+    const { salt, hash } = hashPassword(password);
+    db.accounts[idx] = {
+      ...db.accounts[idx],
+      salt,
+      hash,
+      updatedAt: new Date().toISOString(),
+    };
+    if (db.accounts[idx].role === "admin") {
+      db.credential = {
+        email: db.accounts[idx].email,
+        salt,
+        hash,
+        createdAt: db.accounts[idx].createdAt,
+      };
+    }
+    await writeDb(db);
+    console.log(`✓ Password updated (salted scrypt hash) for ${db.accounts[idx].email}.`);
+    return;
+  }
+
+  if (action === "delete" || action === "rm" || action === "remove") {
+    const identifier = arg2 || flags.email || flags.id;
+    if (!identifier) {
+      throw new Error("Usage: account delete <id|email>");
+    }
+    const idx = findItemIndex(db.accounts, identifier);
+    if (idx === -1) {
+      throw new Error(`Account "${identifier}" not found.`);
+    }
+    const [removed] = db.accounts.splice(idx, 1);
+    if (removed.role === "admin") {
+      const remainingAdmin = db.accounts.find((a) => a.role === "admin");
+      db.credential = remainingAdmin
+        ? {
+            email: remainingAdmin.email,
+            salt: remainingAdmin.salt,
+            hash: remainingAdmin.hash,
+            createdAt: remainingAdmin.createdAt,
+          }
+        : null;
+    }
+    await writeDb(db);
+    console.log(`✓ Deleted ${removed.role.toUpperCase()} account: ${removed.email} (${removed.id})`);
+    return;
+  }
+
+  throw new Error(
+    `Unknown account action "${action}". Use: list | create | update | set-password | delete`
+  );
+}
+
 async function cmdAdmin(subAction, flags) {
   const db = await ensureDb();
   const action = (subAction || "status").toLowerCase();
 
   if (action === "status") {
-    console.log("\nAdmin Authentication Status:");
-    console.log(`  ADMIN_PASSCODE env : ${process.env.ADMIN_PASSCODE?.trim() ? "Active" : "Unset"}`);
-    console.log(`  Stored account     : ${db.credential ? db.credential.email : "None (first-run setup open)"}`);
-    if (db.credential) {
-      console.log(`  Created at         : ${db.credential.createdAt}`);
+    const admins = db.accounts.filter((a) => a.role === "admin");
+    console.log("\nAdmin Accounts (Terminal / Store Managed — No ENV Passwords):");
+    if (admins.length === 0) {
+      console.log("  None seeded yet (first-run setup open at /admin/login).");
+      return;
     }
+    console.table(admins.map((a) => summarizeRow("accounts", a)));
     return;
   }
 
   if (action === "set" || action === "create" || action === "update") {
-    const email = String(flags.email || db.credential?.email || "admin@himnts.in")
-      .trim()
-      .toLowerCase();
+    const email = String(flags.email || "admin@himnts.in").trim().toLowerCase();
     const password = String(flags.password || "");
-    if (!email.includes("@")) {
-      throw new Error("Please pass a valid --email address.");
-    }
-    if (password.length < 8) {
-      throw new Error("Please pass --password with at least 8 characters.");
-    }
-    const { salt, hash } = hashPassword(password);
-    db.credential = {
+    const saved = upsertRoleAccount(db, {
+      role: "admin",
       email,
-      salt,
-      hash,
-      createdAt: new Date().toISOString(),
-    };
+      password,
+      name: flags.name || "Himnts Admin",
+    });
     await writeDb(db);
-    console.log(`✓ Admin credential updated (salted scrypt hash) for ${email}.`);
+    console.log(`✓ Admin account saved (salted scrypt hash) for ${saved.email}.`);
     return;
   }
 
   if (action === "reset" || action === "delete") {
+    db.accounts = db.accounts.filter((a) => a.role !== "admin");
     db.credential = null;
     await writeDb(db);
-    console.log("✓ Stored admin credential cleared. First-run setup is open again at /admin/login.");
+    console.log("✓ All admin accounts cleared. First-run setup is open again at /admin/login.");
     return;
   }
 
@@ -1462,7 +1759,7 @@ async function cmdList(rawResource) {
   const resourceKey = resolveResourceKey(rawResource);
   if (!resourceKey) {
     throw new Error(
-      "Specify a valid resource: categories | packages | blogs | coupons | bookings | service-areas | addons | settings"
+      "Specify a valid resource: accounts | categories | packages | blogs | coupons | bookings | service-areas | addons | settings"
     );
   }
   const db = await ensureDb();
@@ -1490,22 +1787,28 @@ async function cmdGet(rawResource, identifier) {
     return;
   }
   if (!identifier) {
-    throw new Error(`Usage: get ${rawResource} <id|slug|code>`);
+    throw new Error(`Usage: get ${rawResource} <id|slug|code|email>`);
   }
   const list = db[resourceKey] || [];
   const idx = findItemIndex(list, identifier);
   if (idx === -1) {
     throw new Error(`Record "${identifier}" not found in ${rawResource}.`);
   }
-  console.log(JSON.stringify(list[idx], null, 2));
+  const record =
+    resourceKey === "accounts" ? sanitizeAccountForOutput(list[idx]) : list[idx];
+  console.log(JSON.stringify(record, null, 2));
 }
 
 async function cmdCreate(rawResource, flags) {
   const resourceKey = resolveResourceKey(rawResource);
   if (!resourceKey || resourceKey === "settings") {
     throw new Error(
-      "Create requires a collection: categories | packages | blogs | coupons | bookings | service-areas | addons"
+      "Create requires a collection: accounts | categories | packages | blogs | coupons | bookings | service-areas | addons"
     );
+  }
+  if (resourceKey === "accounts") {
+    await cmdAccount("create", null, flags);
+    return;
   }
   const db = await ensureDb();
   const payload = mergeFlagsWithJson(flags);
@@ -1520,6 +1823,10 @@ async function cmdUpdate(rawResource, identifier, flags) {
   const resourceKey = resolveResourceKey(rawResource);
   if (!resourceKey) {
     throw new Error("Specify a valid resource to update.");
+  }
+  if (resourceKey === "accounts") {
+    await cmdAccount("update", identifier, flags);
+    return;
   }
   const db = await ensureDb();
   const payload = mergeFlagsWithJson(flags);
@@ -1574,6 +1881,10 @@ async function cmdDelete(rawResource, identifier) {
   if (!resourceKey || resourceKey === "settings") {
     throw new Error("Delete requires a collection and record identifier.");
   }
+  if (resourceKey === "accounts") {
+    await cmdAccount("delete", identifier, {});
+    return;
+  }
   if (!identifier) {
     throw new Error(`Usage: delete ${rawResource} <id|slug|code>`);
   }
@@ -1590,51 +1901,59 @@ async function cmdDelete(rawResource, identifier) {
 
 function printHelp() {
   console.log(`
-Himnts Admin Terminal Seed & CRUD CLI
-=====================================
+Himnts Terminal Seed & Role-Based CRUD CLI (No ENV Admin Credentials Required)
+==============================================================================
+
+Role Portals:
+  admin  -> /admin/login  (Dashboard: /admin/adm)
+  worker -> /wks/login    (Dispatch:  /wks)
+  user   -> /login        (Account:   /account)
 
 Seeding & Status:
   npm run admin:seed                                           Seed missing default data (safe merge)
-  npm run admin:seed -- --force                                Reset all collections to fresh seed data
-  npm run admin:seed -- --admin-email a@b.com --admin-password <8+ chars>
-  npm run admin:cli -- status                                  Show storage driver, auth status & counts
+  npm run admin:seed -- --force                                Reset collections (preserves accounts)
+  npm run admin:seed -- \\
+    --admin-email admin@himnts.in   --admin-password <8+ chars> \\
+    --worker-email worker@himnts.in --worker-password <8+ chars> --worker-crew "Vikram & Team A" \\
+    --user-email user@himnts.in     --user-password <8+ chars>
+  npm run admin:cli -- status                                  Show storage driver, RBAC & counts
 
-Admin Account CRUD:
-  npm run admin:cli -- admin status
-  npm run admin:cli -- admin set --email admin@himnts.in --password <8+ chars>
-  npm run admin:cli -- admin reset
+Role Account CRUD (admin | user | worker):
+  npm run admin:cli -- account list [--role admin|worker|user]
+  npm run admin:cli -- account create --role admin  --email admin@himnts.in  --password <8+ chars> --name "Admin Lead"
+  npm run admin:cli -- account create --role worker --email worker@himnts.in --password <8+ chars> --name "Vikram" --crew "Vikram & Team A"
+  npm run admin:cli -- account create --role user   --email user@himnts.in   --password <8+ chars> --name "Ananya Verma" --phone "+91 98112 44210"
+  npm run admin:cli -- account update <id|email> --role worker --crew "Sonia & Team C" --active true
+  npm run admin:cli -- account set-password <id|email> --password <8+ chars>
+  npm run admin:cli -- account delete <id|email>
 
-Resource CRUD (categories | packages | blogs | coupons | bookings | service-areas | addons | settings):
+Resource CRUD (accounts | categories | packages | blogs | coupons | bookings | service-areas | addons | settings):
   npm run admin:cli -- list categories
   npm run admin:cli -- get packages rose-gold-sequin-arch
   npm run admin:cli -- create categories --name "Housewarming & Griha Pravesh" --group Festive --startingPrice 3499
-  npm run admin:cli -- create packages --title "Royal Haldi Ring" --categoryId cat-wedding-haldi --price 5999 --mrp 7499
-  npm run admin:cli -- create coupons --code LAUNCH20 --discountType percentage --discountValue 20 --minOrderValue 2000
-  npm run admin:cli -- create blogs --title "Inauguration Checklist" --category Corporate --status Published
   npm run admin:cli -- update packages rose-gold-sequin-arch --price 2299 --status Active
-  npm run admin:cli -- update settings --announcementEnabled true --sameDayCutoffHours 4
   npm run admin:cli -- delete coupons LAUNCH20
 
-Tip: Pass --json '{...}' to create/update with full structured fields, or run "npm run admin:cli" in a terminal for the interactive menu.
+Tip: Run "npm run admin:cli" in an interactive terminal for the guided menu.
 `);
 }
 
 async function runInteractiveMenu() {
   const rl = readline.createInterface({ input, output });
   try {
-    console.log("\n=== Himnts Admin Terminal CRUD & Seeder ===");
+    console.log("\n=== Himnts Terminal Seed & Role-Based CRUD CLI ===");
     let running = true;
     while (running) {
       console.log(`
 Choose an action:
-  1) Show store status & counts
+  1) Show store status & RBAC counts
   2) Seed default data (safe merge)
   3) Reset & re-seed all collections (--force)
-  4) Set / update admin login password
-  5) List a collection
-  6) Create a record
-  7) Update a record
-  8) Delete a record
+  4) Create / seed a Role Account (admin | worker | user)
+  5) List Role Accounts
+  6) Delete a Role Account
+  7) List a CMS collection
+  8) Create / Update / Delete a CMS record
   0) Exit
 `);
       const choice = (await rl.question("Select option [0-8]: ")).trim();
@@ -1649,33 +1968,43 @@ Choose an action:
           const confirm = (await rl.question("Reset all collections to default seed? (yes/no): ")).trim().toLowerCase();
           if (confirm === "yes") await cmdSeed({ force: true });
         } else if (choice === "4") {
-          const email = (await rl.question("Admin email [admin@himnts.in]: ")).trim() || "admin@himnts.in";
-          const password = (await rl.question("New password (min 8 chars): ")).trim();
-          await cmdAdmin("set", { email, password });
+          const role = (await rl.question("Role (admin / worker / user): ")).trim().toLowerCase();
+          const email = (await rl.question("Email: ")).trim();
+          const name = (await rl.question("Full name: ")).trim();
+          const password = (await rl.question("Password (min 8 chars): ")).trim();
+          const crew =
+            role === "worker"
+              ? (await rl.question("Crew name [Vikram & Team A]: ")).trim() || "Vikram & Team A"
+              : "";
+          const phone = (await rl.question("Phone (optional): ")).trim();
+          await cmdAccount("create", null, { role, email, name, password, crew, phone });
         } else if (choice === "5") {
-          const res = (
-            await rl.question("Resource (categories/packages/blogs/coupons/bookings/service-areas/addons/settings): ")
-          ).trim();
-          await cmdList(res);
+          const role = (await rl.question("Filter by role (admin/worker/user or Enter for all): ")).trim();
+          await cmdAccount("list", null, role ? { role } : {});
         } else if (choice === "6") {
-          const res = (
-            await rl.question("Collection (categories/packages/blogs/coupons/bookings/service-areas/addons): ")
-          ).trim();
-          const jsonRaw = (await rl.question('JSON payload (e.g. {"name":"Griha Pravesh","group":"Festive"}): ')).trim();
-          await cmdCreate(res, { json: jsonRaw });
+          const id = (await rl.question("Account id or email to delete: ")).trim();
+          await cmdAccount("delete", id, {});
         } else if (choice === "7") {
           const res = (
-            await rl.question("Resource (categories/packages/blogs/coupons/bookings/service-areas/addons/settings): ")
+            await rl.question("Resource (accounts/categories/packages/blogs/coupons/bookings/service-areas/addons/settings): ")
           ).trim();
-          const id = res === "settings" ? "" : (await rl.question("Record id, slug, or code: ")).trim();
-          const jsonRaw = (await rl.question('JSON fields to update (e.g. {"price":2299}): ')).trim();
-          await cmdUpdate(res, id, { json: jsonRaw });
+          await cmdList(res);
         } else if (choice === "8") {
+          const op = (await rl.question("Operation (create / update / delete): ")).trim().toLowerCase();
           const res = (
-            await rl.question("Collection (categories/packages/blogs/coupons/bookings/service-areas/addons): ")
+            await rl.question("Collection (categories/packages/blogs/coupons/bookings/service-areas/addons/settings): ")
           ).trim();
-          const id = (await rl.question("Record id, slug, or code to delete: ")).trim();
-          await cmdDelete(res, id);
+          if (op === "create") {
+            const jsonRaw = (await rl.question('JSON payload: ')).trim();
+            await cmdCreate(res, { json: jsonRaw });
+          } else if (op === "update") {
+            const id = res === "settings" ? "" : (await rl.question("Record id, slug, or code: ")).trim();
+            const jsonRaw = (await rl.question('JSON fields to update: ')).trim();
+            await cmdUpdate(res, id, { json: jsonRaw });
+          } else if (op === "delete") {
+            const id = (await rl.question("Record id, slug, or code to delete: ")).trim();
+            await cmdDelete(res, id);
+          }
         } else {
           console.log("Invalid selection.");
         }
@@ -1714,6 +2043,14 @@ async function main() {
     case "status":
     case "stats":
       await cmdStatus();
+      break;
+    case "account":
+    case "accounts":
+    case "role":
+    case "roles":
+    case "user":
+    case "users":
+      await cmdAccount(arg1, arg2, flags);
       break;
     case "admin":
       await cmdAdmin(arg1, flags);

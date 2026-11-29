@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import {
-  createAdminSessionToken,
-  getConfiguredAdminEmail,
-  isEnvPasscodeConfigured,
-  verifyEnvPasscode,
+  createRoleSessionToken,
   verifyPasswordHash,
 } from "@/lib/admin-auth";
 import { readAdminDb } from "@/lib/admin-store";
@@ -14,7 +11,10 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid JSON payload." },
+      { status: 400 }
+    );
   }
 
   const email =
@@ -28,56 +28,64 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Configured environment ADMIN_PASSCODE always takes precedence
-  if (isEnvPasscodeConfigured()) {
-    const expectedEmail = getConfiguredAdminEmail();
-    const emailMatches = email === expectedEmail;
-    const passMatches = verifyEnvPasscode(password);
-
-    if (!emailMatches || !passMatches) {
-      return NextResponse.json(
-        { error: "Invalid admin email or password." },
-        { status: 401 }
-      );
-    }
-
-    const session = createAdminSessionToken(expectedEmail);
-    return NextResponse.json({
-      token: session.token,
-      email: expectedEmail,
-      expiresAt: session.expiresAt,
-    });
-  }
-
   const db = await readAdminDb();
-  if (!db.credential) {
+  const adminAccounts = db.accounts.filter((acc) => acc.role === "admin");
+
+  if (adminAccounts.length === 0) {
     return NextResponse.json(
       {
         error:
-          "No admin account exists yet. Complete first-run setup to claim your admin password.",
+          "No admin account exists yet. Seed one via terminal CLI or complete first-run setup below.",
       },
       { status: 409 }
     );
   }
 
-  const emailMatches = email === db.credential.email.toLowerCase();
-  const passMatches = verifyPasswordHash(
-    password,
-    db.credential.salt,
-    db.credential.hash
-  );
-
-  if (!emailMatches || !passMatches) {
+  const account = db.accounts.find((acc) => acc.email.toLowerCase() === email);
+  if (!account) {
     return NextResponse.json(
       { error: "Invalid admin email or password." },
       { status: 401 }
     );
   }
 
-  const session = createAdminSessionToken(db.credential.email);
+  const passMatches = verifyPasswordHash(password, account.salt, account.hash);
+  if (!passMatches) {
+    return NextResponse.json(
+      { error: "Invalid admin email or password." },
+      { status: 401 }
+    );
+  }
+
+  if (!account.isActive) {
+    return NextResponse.json(
+      { error: "This account is deactivated." },
+      { status: 403 }
+    );
+  }
+
+  if (account.role !== "admin") {
+    const target = account.role === "worker" ? "/wks/login" : "/login";
+    return NextResponse.json(
+      {
+        error: `Access restricted to ADMIN accounts. Your account role is ${account.role.toUpperCase()} — sign in at ${target}.`,
+      },
+      { status: 403 }
+    );
+  }
+
+  const session = createRoleSessionToken({
+    id: account.id,
+    email: account.email,
+    name: account.name,
+    role: "admin",
+  });
+
   return NextResponse.json({
     token: session.token,
-    email: db.credential.email,
+    email: account.email,
+    name: account.name,
+    role: "admin",
     expiresAt: session.expiresAt,
   });
 }

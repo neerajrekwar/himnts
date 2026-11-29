@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import { Check, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 import type { AdminBlogPost, BlogStatus } from "@/lib/admin-types";
@@ -172,34 +171,37 @@ export function BlogsManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111] pb-5">
         <div>
-          <p className="text-xs font-medium text-[#F3DE8A]">Editorial CMS</p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-            Blog Postings
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            [ADM.04 // EDITORIAL CMS]
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
+            BLOG POSTINGS
           </h1>
-          <p className="mt-1 text-sm text-[#B5B6CA]">
+          <p className="mt-1 text-sm text-zinc-600">
             Publish celebration guides, Haldi/Mehendi styling tips, and SEO
             articles to drive organic discovery.
           </p>
         </div>
-        <Button
-          className="h-10 rounded-xl bg-[#EB9486] px-4 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-          onPress={openCreate}
+        <button
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={openCreate}
         >
           <Plus className="h-4 w-4" />
-          <span>New Blog Post</span>
-        </Button>
+          <span>NEW BLOG POST</span>
+        </button>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#FF4D00]" />
             {feedback}
           </span>
           <button
-            className="text-emerald-200 hover:text-white cursor-pointer"
+            className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
             onClick={() => setFeedback(null)}
           >
@@ -209,26 +211,26 @@ export function BlogsManager() {
       )}
 
       {/* Search & Status Filter */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A4BA]" />
+      <div className="grid grid-cols-1 md:grid-cols-12 border border-[#111111] bg-white divide-y md:divide-y-0 md:divide-x divide-[#111111]">
+        <div className="relative md:col-span-7">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             aria-label="Search blog posts"
-            className="h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#323347] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-            placeholder="Search posts by title, category, or author..."
+            className="h-11 w-full bg-white pl-10 pr-4 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:bg-[#F9F9F8] focus:outline-none"
+            placeholder="SEARCH POSTS BY TITLE, CATEGORY, OR AUTHOR..."
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex items-center gap-1 rounded-xl border border-[#7E7F9A]/30 bg-[#323347] p-1">
+        <div className="md:col-span-5 flex items-stretch divide-x divide-[#111111]">
           {(["All", "Published", "Draft", "Scheduled"] as const).map((status) => (
             <button
               key={status}
-              className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`flex-1 h-11 px-2 font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
                 statusFilter === status
-                  ? "bg-[#7E7F9A]/25 text-[#F9F8F8]"
-                  : "text-[#B5B6CA] hover:text-[#F9F8F8]"
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
               }`}
               type="button"
               onClick={() => setStatusFilter(status)}
@@ -240,70 +242,74 @@ export function BlogsManager() {
       </div>
 
       {/* Blog Table */}
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
+      <div className="border border-[#111111] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#7E7F9A]/30 bg-[#1F202E] text-[11px] font-semibold uppercase tracking-wider text-[#B5B6CA]">
-                <th className="px-5 py-3.5">Article</th>
-                <th className="px-4 py-3.5">Category</th>
-                <th className="px-4 py-3.5">Author &amp; Date</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+              <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3.5 border-r border-zinc-800">ARTICLE</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">CATEGORY</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  AUTHOR &amp; DATE
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">STATUS</th>
+                <th className="px-4 py-3.5 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#7E7F9A]/25">
+            <tbody className="divide-y divide-[#111111]">
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4" colSpan={5}>
-                      <div className="h-4 w-full rounded bg-[#323347]" />
+                    <td className="px-4 py-4" colSpan={5}>
+                      <div className="h-4 w-full bg-zinc-200" />
                     </td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    className="px-5 py-12 text-center text-sm text-[#B5B6CA]"
+                    className="px-5 py-12 text-center font-mono text-xs uppercase text-zinc-500"
                     colSpan={5}
                   >
-                    No blog posts found.
+                    NO BLOG POSTS FOUND.
                   </td>
                 </tr>
               ) : (
                 filtered.map((post) => (
                   <tr
                     key={post.id}
-                    className="transition-colors hover:bg-[#1F202E]"
+                    className="hover:bg-[#F9F9F8] transition-colors"
                   >
-                    <td className="px-5 py-4 max-w-md">
-                      <p className="font-semibold text-[#F9F8F8]">
+                    <td className="px-4 py-4 border-r border-[#D4D4D8] max-w-md">
+                      <p className="font-bold uppercase tracking-tight text-[#111111]">
                         {post.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#B5B6CA] line-clamp-1">
+                      <p className="mt-0.5 text-xs text-zinc-600 line-clamp-1">
                         {post.excerpt}
                       </p>
-                      <p className="mt-1 font-mono text-[11px] text-[#A3A4BA]">
+                      <p className="mt-1 font-mono text-[11px] text-zinc-500">
                         /blog/{post.slug} · {post.readTime}
                       </p>
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-xs font-medium text-[#F3DE8A]">
-                      {post.category}
+                    <td className="px-4 py-4 border-r border-[#D4D4D8] whitespace-nowrap">
+                      <span className="border border-[#111111] bg-[#F9F9F8] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
+                        {post.category}
+                      </span>
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-xs">
-                      <p className="text-[#DFDFE8]">{post.author}</p>
-                      <p className="font-mono text-[11px] text-[#A3A4BA] tabular-nums">
+                    <td className="px-4 py-4 border-r border-[#D4D4D8] whitespace-nowrap text-xs">
+                      <p className="font-bold text-[#111111]">{post.author}</p>
+                      <p className="font-mono text-[11px] text-zinc-500 tabular-nums">
                         {post.publishedAt}
                       </p>
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap">
+                    <td className="px-4 py-4 border-r border-[#D4D4D8] whitespace-nowrap">
                       <button
-                        className={`text-xs font-semibold cursor-pointer hover:underline ${
+                        className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer ${
                           post.status === "Published"
-                            ? "text-emerald-400"
+                            ? "bg-[#111111] text-white hover:bg-[#FF4D00]"
                             : post.status === "Scheduled"
-                              ? "text-sky-400"
-                              : "text-[#F3DE8A]"
+                              ? "border border-[#111111] bg-[#F9F9F8] text-[#111111]"
+                              : "border border-[#FF4D00] text-[#FF4D00] hover:bg-[#FF4D00] hover:text-white"
                         }`}
                         title="Toggle Published / Draft"
                         type="button"
@@ -312,11 +318,11 @@ export function BlogsManager() {
                         {post.status}
                       </button>
                     </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="px-4 py-4 text-right whitespace-nowrap">
+                      <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
                         <button
                           aria-label={`Edit ${post.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#F3DE8A] hover:text-[#F9F8F8] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => openEdit(post)}
                         >
@@ -324,7 +330,7 @@ export function BlogsManager() {
                         </button>
                         <button
                           aria-label={`Delete ${post.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:border-[#EB9486] hover:text-[#EB9486] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => setDeleteTarget(post)}
                         >
@@ -344,17 +350,17 @@ export function BlogsManager() {
       {modalOpen && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
           role="dialog"
         >
-          <div className="my-auto w-full max-w-3xl rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
-              <h2 className="font-display text-xl font-semibold">
-                {form.id ? "Edit Blog Post" : "Write New Blog Post"}
+          <div className="my-auto w-full max-w-3xl border-2 border-[#111111] bg-white text-[#111111]">
+            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
+                {form.id ? "EDIT BLOG POST" : "WRITE NEW BLOG POST"}
               </h2>
               <button
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setModalOpen(false)}
               >
@@ -367,11 +373,11 @@ export function BlogsManager() {
               onSubmit={handleSave}
             >
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Headline / Title *
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  HEADLINE / TITLE *
                 </span>
                 <input
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   placeholder="e.g., 10 Intimate Home Haldi Backdrop Ideas for 2026"
                   required
                   type="text"
@@ -384,11 +390,11 @@ export function BlogsManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Category
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    CATEGORY
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="Wedding, Birthdays, Corporate"
                     type="text"
                     value={form.category}
@@ -399,11 +405,11 @@ export function BlogsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Author
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    AUTHOR
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     type="text"
                     value={form.author}
                     onChange={(e) =>
@@ -413,11 +419,11 @@ export function BlogsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Status
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    STATUS
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.status}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -434,11 +440,11 @@ export function BlogsManager() {
               </div>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Excerpt / Summary
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  EXCERPT / SUMMARY
                 </span>
                 <textarea
-                  className="mt-1.5 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   placeholder="Short 1-2 sentence summary shown on blog cards..."
                   rows={2}
                   value={form.excerpt}
@@ -451,39 +457,39 @@ export function BlogsManager() {
               {/* Write / Preview Content Area */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Article Body
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    ARTICLE BODY
                   </span>
-                  <div className="inline-flex rounded-lg border border-[#7E7F9A]/30 bg-[#272838] p-0.5 text-[11px]">
+                  <div className="inline-flex border border-[#111111] divide-x divide-[#111111] font-mono text-[10px] font-bold uppercase">
                     <button
-                      className={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                      className={`px-3 py-1 cursor-pointer ${
                         editorMode === "write"
-                          ? "bg-[#7E7F9A]/25 text-[#F9F8F8]"
-                          : "text-[#B5B6CA]"
+                          ? "bg-[#111111] text-white"
+                          : "bg-white text-[#111111]"
                       }`}
                       type="button"
                       onClick={() => setEditorMode("write")}
                     >
-                      Write
+                      WRITE
                     </button>
                     <button
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-3 py-1 cursor-pointer ${
                         editorMode === "preview"
-                          ? "bg-[#7E7F9A]/25 text-[#F9F8F8]"
-                          : "text-[#B5B6CA]"
+                          ? "bg-[#111111] text-white"
+                          : "bg-white text-[#111111]"
                       }`}
                       type="button"
                       onClick={() => setEditorMode("preview")}
                     >
                       <Eye className="h-3 w-3" />
-                      Preview
+                      PREVIEW
                     </button>
                   </div>
                 </div>
 
                 {editorMode === "write" ? (
                   <textarea
-                    className="w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-3.5 text-sm leading-relaxed text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="w-full border border-[#111111] bg-[#F9F9F8] p-3.5 text-sm leading-relaxed text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="Write your full article paragraphs here..."
                     rows={7}
                     value={form.content}
@@ -492,15 +498,15 @@ export function BlogsManager() {
                     }
                   />
                 ) : (
-                  <div className="min-h-[180px] rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4 space-y-3 text-sm leading-relaxed text-[#DFDFE8]">
+                  <div className="min-h-[180px] border border-[#111111] bg-[#F9F9F8] p-4 space-y-3 text-sm leading-relaxed text-[#111111]">
                     {form.content.trim() ? (
                       form.content
                         .split(/\n\s*\n/)
                         .map((para, idx) => <p key={idx}>{para}</p>)
                     ) : (
-                      <p className="text-[#A3A4BA]">
-                        Nothing to preview yet. Switch to Write to draft your
-                        post.
+                      <p className="font-mono text-xs uppercase text-zinc-500">
+                        NOTHING TO PREVIEW YET. SWITCH TO WRITE TO DRAFT YOUR
+                        POST.
                       </p>
                     )}
                   </div>
@@ -508,13 +514,13 @@ export function BlogsManager() {
               </div>
 
               {/* SEO Metadata */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 border-t border-[#111111] pt-4">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    SEO Meta Title
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    SEO META TITLE
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="Auto-filled from headline if blank"
                     type="text"
                     value={form.seoTitle}
@@ -525,11 +531,11 @@ export function BlogsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Publish Date
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    PUBLISH DATE
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] [color-scheme:dark] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     type="date"
                     value={form.publishedAt}
                     onChange={(e) =>
@@ -542,11 +548,11 @@ export function BlogsManager() {
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    SEO Meta Description
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    SEO META DESCRIPTION
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="Concise search snippet (max 160 characters)"
                     type="text"
                     value={form.seoDescription}
@@ -561,26 +567,26 @@ export function BlogsManager() {
               </div>
 
               {error && (
-                <p className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3.5 py-2 text-xs text-[#F5B7AD]">
+                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                   {error}
                 </p>
               )}
 
-              <div className="flex justify-end gap-3 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="flex justify-end gap-3 border-t border-[#111111] pt-4">
                 <button
-                  className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
+                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
                   type="button"
                   onClick={() => setModalOpen(false)}
                 >
-                  Cancel
+                  CANCEL
                 </button>
-                <Button
-                  className="h-10 rounded-xl bg-[#EB9486] px-5 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                  isDisabled={saving}
+                <button
+                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] disabled:opacity-50 cursor-pointer"
+                  disabled={saving}
                   type="submit"
                 >
-                  {saving ? "Saving..." : form.id ? "Update Post" : "Save Post"}
-                </Button>
+                  {saving ? "SAVING..." : form.id ? "UPDATE POST" : "SAVE POST"}
+                </button>
               </div>
             </form>
           </div>
@@ -591,32 +597,37 @@ export function BlogsManager() {
       {deleteTarget && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[#F9F8F8]">
-              Delete Blog Post?
-            </h2>
-            <p className="text-sm text-[#B5B6CA]">
-              Permanently remove{" "}
-              <strong className="text-[#F9F8F8]">{deleteTarget.title}</strong>?
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                className="h-9 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="h-9 rounded-xl bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] cursor-pointer"
-                type="button"
-                onClick={() => void handleDelete(deleteTarget)}
-              >
-                Delete
-              </button>
+          <div className="w-full max-w-md border-2 border-[#111111] bg-white">
+            <div className="bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+              DELETE BLOG POST
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-zinc-700">
+                Permanently remove{" "}
+                <strong className="uppercase text-[#111111]">
+                  {deleteTarget.title}
+                </strong>
+                ?
+              </p>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  className="h-10 border border-[#111111] bg-white px-4 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  CANCEL
+                </button>
+                <button
+                  className="h-10 bg-[#FF4D00] px-4 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] cursor-pointer"
+                  type="button"
+                  onClick={() => void handleDelete(deleteTarget)}
+                >
+                  DELETE
+                </button>
+              </div>
             </div>
           </div>
         </div>

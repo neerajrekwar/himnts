@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@heroui/react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { formatINR } from "@/data/himnts-catalog";
@@ -133,36 +132,37 @@ export function AddonsManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111] pb-5">
         <div>
-          <p className="text-xs font-medium text-[#F3DE8A]">
-            Customizer Upsells &amp; Prop Stock
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            [ADM.08 // CUSTOMIZER UPSELLS &amp; PROP STOCK]
           </p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-            Add-Ons &amp; Props Inventory
+          <h1 className="mt-1 text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
+            ADD-ONS &amp; PROPS INVENTORY
           </h1>
-          <p className="mt-1 text-sm text-[#B5B6CA]">
+          <p className="mt-1 text-sm text-zinc-600">
             Manage foil age numbers, custom neon signs, cake plinths, and
             ribbon-cutting kits shown inside the Package Customizer.
           </p>
         </div>
-        <Button
-          className="h-10 rounded-xl bg-[#EB9486] px-4 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-          onPress={openCreate}
+        <button
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={openCreate}
         >
           <Plus className="h-4 w-4" />
-          <span>New Add-On</span>
-        </Button>
+          <span>NEW ADD-ON</span>
+        </button>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#FF4D00]" />
             {feedback}
           </span>
           <button
-            className="text-emerald-200 hover:text-white cursor-pointer"
+            className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
             onClick={() => setFeedback(null)}
           >
@@ -171,25 +171,33 @@ export function AddonsManager() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
+      <div className="border border-[#111111] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#7E7F9A]/30 bg-[#1F202E] text-[11px] font-semibold uppercase tracking-wider text-[#B5B6CA]">
-                <th className="px-5 py-3.5">Add-On Item</th>
-                <th className="px-4 py-3.5">Prop Type</th>
-                <th className="px-4 py-3.5 text-right">Price</th>
-                <th className="px-4 py-3.5 text-right">Stock</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+              <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  ADD-ON ITEM
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  PROP TYPE
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800 text-right">
+                  PRICE
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800 text-right">
+                  STOCK
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">STATUS</th>
+                <th className="px-4 py-3.5 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#7E7F9A]/25">
+            <tbody className="divide-y divide-[#111111]">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4" colSpan={6}>
-                      <div className="h-4 w-full rounded bg-[#323347]" />
+                    <td className="px-4 py-4" colSpan={6}>
+                      <div className="h-4 w-full bg-zinc-200" />
                     </td>
                   </tr>
                 ))
@@ -197,42 +205,44 @@ export function AddonsManager() {
                 items.map((addon) => (
                   <tr
                     key={addon.id}
-                    className="transition-colors hover:bg-[#1F202E]"
+                    className="hover:bg-[#F9F9F8] transition-colors"
                   >
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold text-[#F9F8F8]">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8]">
+                      <p className="font-bold uppercase tracking-tight text-[#111111]">
                         {addon.title}
                       </p>
-                      <p className="text-xs text-[#B5B6CA]">{addon.subtitle}</p>
+                      <p className="text-xs text-zinc-600">{addon.subtitle}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs whitespace-nowrap text-[#DFDFE8]">
-                      {addon.isRented ? "Rented (24h)" : "Customer Keeps"}
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] font-mono text-xs uppercase whitespace-nowrap text-[#111111]">
+                      {addon.isRented ? "RENTED (24H)" : "CUSTOMER KEEPS"}
                       {addon.requiresCustomInput !== "none" && (
-                        <span className="ml-2 text-[#F3DE8A]">
-                          · {addon.requiresCustomInput} input
+                        <span className="ml-2 font-bold text-[#FF4D00]">
+                          · {addon.requiresCustomInput} INPUT
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono font-semibold text-[#F9F8F8] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] text-right font-mono font-bold text-[#111111] tabular-nums whitespace-nowrap">
                       +{formatINR(addon.price)}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs text-[#DFDFE8] tabular-nums whitespace-nowrap">
-                      {addon.stockCount} units
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] text-right font-mono text-xs font-bold text-zinc-700 tabular-nums whitespace-nowrap">
+                      {addon.stockCount} UNITS
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
                       <span
-                        className={`text-xs font-semibold ${
-                          addon.isActive ? "text-emerald-400" : "text-[#A3A4BA]"
+                        className={`inline-block px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                          addon.isActive
+                            ? "bg-[#111111] text-white"
+                            : "bg-zinc-200 text-zinc-700"
                         }`}
                       >
-                        {addon.isActive ? "Active" : "Hidden"}
+                        {addon.isActive ? "ACTIVE" : "HIDDEN"}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
                         <button
                           aria-label={`Edit ${addon.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#F3DE8A] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => openEdit(addon)}
                         >
@@ -240,7 +250,7 @@ export function AddonsManager() {
                         </button>
                         <button
                           aria-label={`Delete ${addon.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:border-[#EB9486] hover:text-[#EB9486] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => void handleDelete(addon)}
                         >
@@ -259,17 +269,17 @@ export function AddonsManager() {
       {modalOpen && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
-              <h2 className="font-display text-xl font-semibold">
-                {form.id ? "Edit Add-On" : "Create Add-On / Prop"}
+          <div className="w-full max-w-lg border-2 border-[#111111] bg-white text-[#111111]">
+            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
+                {form.id ? "EDIT ADD-ON" : "CREATE ADD-ON / PROP"}
               </h2>
               <button
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setModalOpen(false)}
               >
@@ -278,11 +288,11 @@ export function AddonsManager() {
             </div>
             <form className="p-6 space-y-4" onSubmit={handleSave}>
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Add-On Title *
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  ADD-ON TITLE *
                 </span>
                 <input
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   required
                   type="text"
                   value={form.title}
@@ -293,11 +303,11 @@ export function AddonsManager() {
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Subtitle / Description
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  SUBTITLE / DESCRIPTION
                 </span>
                 <input
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   type="text"
                   value={form.subtitle}
                   onChange={(e) =>
@@ -308,11 +318,11 @@ export function AddonsManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Price (₹)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    PRICE (₹)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={1}
                     required
                     type="number"
@@ -324,11 +334,11 @@ export function AddonsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Stock Count
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    STOCK COUNT
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={0}
                     type="number"
                     value={form.stockCount}
@@ -339,11 +349,11 @@ export function AddonsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Custom Input
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    CUSTOM INPUT
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-2.5 text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-2.5 text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.requiresCustomInput}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -359,52 +369,52 @@ export function AddonsManager() {
                 </label>
               </div>
 
-              <div className="flex flex-wrap gap-5 text-xs text-[#DFDFE8]">
+              <div className="flex flex-wrap gap-5 font-mono text-xs uppercase text-[#111111]">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.isRented}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, isRented: e.target.checked }))
                     }
                   />
-                  <span>Rented Prop (requires next-day pickup)</span>
+                  <span>RENTED PROP (NEXT-DAY PICKUP)</span>
                 </label>
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.isActive}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, isActive: e.target.checked }))
                     }
                   />
-                  <span>Active in Customizer</span>
+                  <span>ACTIVE IN CUSTOMIZER</span>
                 </label>
               </div>
 
               {error && (
-                <p className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3 py-2 text-xs text-[#F5B7AD]">
+                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                   {error}
                 </p>
               )}
 
-              <div className="flex justify-end gap-3 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="flex justify-end gap-3 border-t border-[#111111] pt-4">
                 <button
-                  className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
+                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
                   type="button"
                   onClick={() => setModalOpen(false)}
                 >
-                  Cancel
+                  CANCEL
                 </button>
-                <Button
-                  className="h-10 rounded-xl bg-[#EB9486] px-5 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                  isDisabled={saving}
+                <button
+                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] disabled:opacity-50 cursor-pointer"
+                  disabled={saving}
                   type="submit"
                 >
-                  {saving ? "Saving..." : "Save Add-On"}
-                </Button>
+                  {saving ? "SAVING..." : "SAVE ADD-ON"}
+                </button>
               </div>
             </form>
           </div>

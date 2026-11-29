@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
-import { Button } from "@heroui/react";
 import {
   ArrowRight,
   Calendar,
@@ -128,7 +127,6 @@ export function PackageDetailCustomizer({
     useState<ConfirmedSummary | null>(null);
 
   const activeImage = pkg.gallery[activeImageIdx] ?? pkg.gallery[0];
-
   const discountPct = Math.round(((pkg.mrp - pkg.price) / pkg.mrp) * 100);
 
   const pincodeStatus = useMemo(() => {
@@ -137,14 +135,14 @@ export function PackageDetailCustomizer({
       return {
         valid: false,
         state: "empty" as const,
-        message: "Enter your 6-digit pincode to verify same-day decorator slots",
+        message: "ENTER 6-DIGIT PINCODE TO VERIFY SAME-DAY SLOTS",
       };
     }
     if (cleaned.length < 6) {
       return {
         valid: false,
         state: "incomplete" as const,
-        message: `Enter ${6 - cleaned.length} more digit${6 - cleaned.length === 1 ? "" : "s"} to check instant availability`,
+        message: `ENTER ${6 - cleaned.length} MORE DIGIT${6 - cleaned.length === 1 ? "" : "S"} FOR AVAILABILITY`,
       };
     }
     const isMetroExpress = /^(11|12|20|40|56|50|60)/.test(cleaned);
@@ -152,13 +150,13 @@ export function PackageDetailCustomizer({
       return {
         valid: true,
         state: "available" as const,
-        message: "Available for Same-Day Setup ✓",
+        message: "SAME-DAY 90-MIN EXPRESS AVAILABLE",
       };
     }
     return {
       valid: true,
       state: "nextday" as const,
-      message: "Available for Next-Day Scheduled Setup ✓",
+      message: "NEXT-DAY SCHEDULED DISPATCH AVAILABLE",
     };
   }, [pincode]);
 
@@ -242,7 +240,9 @@ export function PackageDetailCustomizer({
       return;
     }
     if (!/^\+?[\d\s-]{8,15}$/.test(customerPhone.trim())) {
-      setCheckoutError("Please enter a valid 10-digit WhatsApp or phone number.");
+      setCheckoutError(
+        "Please enter a valid 10-digit WhatsApp or phone number."
+      );
       return;
     }
     if (!customerAddress.trim()) {
@@ -262,42 +262,40 @@ export function PackageDetailCustomizer({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#272838] text-[#F9F8F8] selection:bg-[#EB9486]/30 selection:text-[#F9F8F8]">
-        {/* Sticky Navigation Header (Slate Indigo #272838 + #7E7F9A Hairline) */}
-        <header className="sticky top-0 z-40 w-full border-b border-[#7E7F9A]/30 bg-[#272838]/92 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-            {/* Zone 1: Brand Mark + Wordmark */}
+      <div className="min-h-screen bg-[#F9F9F8] text-[#111111] selection:bg-[#FF4D00] selection:text-white pb-16 lg:pb-0">
+        {/* Swiss Structural 4-Cell Grid Header */}
+        <header className="sticky top-0 z-40 w-full bg-[#F9F9F8] border-b border-[#111111]">
+          <div className="flex items-stretch justify-between divide-x divide-[#111111]">
+            {/* Cell 1: Brand Emblem & Wordmark */}
             <Link
-              className="group flex items-center gap-2.5 whitespace-nowrap shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DE8A]"
+              className="flex items-center gap-3 px-4 sm:px-6 py-3.5 shrink-0 hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
               href="/"
             >
               <span
                 aria-hidden="true"
-                className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#323347] transition-transform duration-200 group-hover:scale-105"
+                className="flex h-6 w-6 items-center justify-center bg-[#111111] text-white"
               >
-                <span className="h-3.5 w-3.5 rotate-45 rounded-[3px] border-2 border-[#F3DE8A]" />
-                <span className="absolute h-1.5 w-1.5 rounded-full bg-[#EB9486]" />
+                <span className="h-2.5 w-2.5 bg-[#FF4D00]" />
               </span>
-              <span className="font-display text-xl font-semibold tracking-tight text-[#F9F8F8]">
-                Himnts
+              <span className="font-sans text-sm sm:text-base font-black tracking-tight uppercase text-[#111111]">
+                HIMNTS // DECOR
               </span>
             </Link>
 
-            {/* Zone 2: Concise Single-Line Navigation Links */}
+            {/* Cell 2: Numbered Navigation */}
             <nav
               aria-label="Primary navigation"
-              className="hidden lg:flex items-center gap-7"
+              className="hidden xl:flex flex-1 items-stretch divide-x divide-[#111111]"
             >
               {[
-                { label: "Home", href: "/" },
-                { label: "Birthdays", href: "/#packages" },
-                { label: "Anniversaries", href: "/#packages" },
-                { label: "Custom Setups", href: "/#packages" },
-                { label: "Real Gallery", href: "/#gallery" },
+                { label: "01. CATALOG", href: "/#catalog" },
+                { label: "02. PRICING", href: "/pricing" },
+                { label: "03. OFFERS", href: "/offers" },
+                { label: "04. POLICIES", href: "/policies" },
               ].map((item) => (
                 <Link
                   key={item.label}
-                  className="whitespace-nowrap shrink-0 text-sm font-medium text-[#DFDFE8] transition-colors duration-150 hover:text-[#F9F8F8] hover:underline underline-offset-8 decoration-[#F3DE8A]"
+                  className="flex items-center px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                   href={item.href}
                 >
                   {item.label}
@@ -305,73 +303,79 @@ export function PackageDetailCustomizer({
               ))}
             </nav>
 
-            {/* Zone 3: City Selector & Concierge */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <label className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#7E7F9A]/30 bg-[#323347] px-3 h-9 text-xs font-medium text-[#F9F8F8]">
-                <MapPin className="h-3.5 w-3.5 text-[#F3DE8A] shrink-0" />
-                <span className="sr-only">Service City</span>
-                <select
-                  aria-label="Select city"
-                  className="bg-transparent text-xs font-medium text-[#F9F8F8] focus:outline-none cursor-pointer"
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                >
-                  {CITIES.map((city) => (
-                    <option key={city} className="bg-[#323347]" value={city}>
-                      {city}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <a
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#7E7F9A]/30 bg-[#323347] px-3.5 text-xs font-semibold text-[#F9F8F8] transition-colors hover:border-[#F3DE8A]/60 hover:text-[#F3DE8A] whitespace-nowrap shrink-0"
-                href={whatsappUrl}
-                rel="noopener noreferrer"
-                target="_blank"
+            {/* Cell 3: Service City Selector */}
+            <label className="hidden sm:flex items-center gap-2 px-4 bg-white font-mono text-xs font-bold uppercase tracking-wider text-[#111111] shrink-0">
+              <MapPin className="h-3.5 w-3.5 text-[#FF4D00] shrink-0" />
+              <span className="sr-only">Service City</span>
+              <select
+                aria-label="Select city"
+                className="bg-transparent font-mono text-xs font-bold uppercase text-[#111111] focus:outline-none cursor-pointer"
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
               >
-                <MessageCircle className="h-4 w-4 text-emerald-400" />
-                <span className="hidden sm:inline">WhatsApp Desk</span>
-              </a>
-            </div>
+                {CITIES.map((city) => (
+                  <option key={city} className="bg-white text-[#111111]" value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {/* Cell 4: Primary WhatsApp Dispatch Action */}
+            <a
+              className="flex items-center gap-2 bg-[#FF4D00] px-4 sm:px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+              href={whatsappUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">WHATSAPP DESK →</span>
+              <span className="sm:hidden">WHATSAPP →</span>
+            </a>
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-14 lg:pb-16">
-          {/* Breadcrumb Navigation */}
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-6 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-[#B5B6CA]"
-          >
+        {/* Bordered Breadcrumb Bar */}
+        <nav
+          aria-label="Breadcrumb"
+          className="border-b border-[#111111] bg-white px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-zinc-600"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
             <Link
-              className="transition-colors hover:text-[#F9F8F8] whitespace-nowrap"
+              className="hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
               href="/"
             >
-              Home
+              HOME
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-[#7E7F9A] shrink-0" />
+            <ChevronRight className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
             <Link
-              className="transition-colors hover:text-[#F9F8F8] whitespace-nowrap"
-              href="/#packages"
+              className="hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+              href="/#catalog"
             >
               {pkg.breadcrumbCategory}
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-[#7E7F9A] shrink-0" />
+            <ChevronRight className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
             <span
               aria-current="page"
-              className="font-medium text-[#F9F8F8] truncate max-w-[240px] sm:max-w-none"
+              className="font-bold text-[#111111] truncate max-w-[240px] sm:max-w-none"
             >
               {pkg.title}
             </span>
-          </nav>
+          </div>
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[#111111] font-bold">
+            <span className="h-2 w-2 bg-[#FF4D00] inline-block" />
+            SPEC SHEET // {pkg.setupInfo.setupTime} SETUP
+          </span>
+        </nav>
 
-          {/* Desktop 2-Column Sticky Split (7 cols Left / 5 cols Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* LEFT COLUMN (7 cols — Visuals & Proof) */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Primary 4:3 High-Resolution Image Viewer */}
-              <section aria-label="Package photo gallery" className="space-y-3.5">
-                <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347]">
+        <main>
+          {/* Desktop Asymmetric 12-Column Split (7 cols Left / 5 cols Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]">
+            {/* LEFT COLUMN (7 cols — Architectural Gallery & Technical Tabs) */}
+            <div className="lg:col-span-7 lg:border-r border-[#111111] bg-[#F9F9F8]">
+              {/* Primary 4:3 Image Frame */}
+              <section aria-label="Package photo gallery">
+                <div className="group relative aspect-[4/3] w-full overflow-hidden border-b border-[#111111] bg-white">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeImage.id}
@@ -379,7 +383,7 @@ export function PackageDetailCustomizer({
                       className="relative h-full w-full"
                       exit={{ opacity: 0 }}
                       initial={{ opacity: 0.4 }}
-                      transition={{ duration: 0.2 }}
+                      transition={{ duration: 0.18 }}
                     >
                       <Image
                         alt={activeImage.alt}
@@ -392,11 +396,13 @@ export function PackageDetailCustomizer({
                     </motion.div>
                   </AnimatePresence>
 
-                  {/* Measured Bottom Gradient Scrim for Legible Caption */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+                  {/* Top-Left Spec Tag */}
+                  <div className="absolute left-0 top-0 z-10 bg-[#111111] text-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider">
+                    FRAME 0{activeImageIdx + 1} / 0{pkg.gallery.length}
+                  </div>
 
                   {/* Top-Right Quick Actions: Wishlist + Zoom */}
-                  <div className="absolute right-3.5 top-3.5 z-10 flex items-center gap-2">
+                  <div className="absolute right-0 top-0 z-10 flex border-l border-b border-[#111111] divide-x divide-[#111111] bg-white">
                     <button
                       aria-label={
                         isWishlisted
@@ -404,21 +410,19 @@ export function PackageDetailCustomizer({
                           : `Save ${pkg.title}`
                       }
                       aria-pressed={isWishlisted}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#7E7F9A]/30 bg-[#272838]/80 text-[#F9F8F8] backdrop-blur-sm transition-colors hover:border-[#F3DE8A] cursor-pointer"
+                      className="inline-flex h-10 w-10 items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                       type="button"
                       onClick={() => setIsWishlisted((prev) => !prev)}
                     >
                       <Heart
-                        className={`h-4 w-4 transition-colors ${
-                          isWishlisted
-                            ? "fill-[#EB9486] text-[#EB9486]"
-                            : "text-[#F9F8F8]"
+                        className={`h-4 w-4 ${
+                          isWishlisted ? "fill-[#FF4D00] text-[#FF4D00]" : ""
                         }`}
                       />
                     </button>
                     <button
                       aria-label="Inspect photo in full screen"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#7E7F9A]/30 bg-[#272838]/80 text-[#F9F8F8] backdrop-blur-sm transition-colors hover:border-[#F3DE8A] cursor-pointer"
+                      className="inline-flex h-10 w-10 items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                       type="button"
                       onClick={() =>
                         setLightboxMedia({
@@ -435,7 +439,7 @@ export function PackageDetailCustomizer({
                   {/* Prev / Next Gallery Arrows */}
                   <button
                     aria-label="Previous setup photo"
-                    className="absolute left-3.5 top-1/2 z-10 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7E7F9A]/30 bg-[#272838]/80 text-[#F9F8F8] backdrop-blur-sm transition-colors hover:border-[#F3DE8A] hover:text-[#F3DE8A] cursor-pointer"
+                    className="absolute left-0 top-1/2 z-10 -translate-y-1/2 inline-flex h-11 w-10 items-center justify-center border-y border-r border-[#111111] bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                     type="button"
                     onClick={handlePrevImage}
                   >
@@ -443,26 +447,26 @@ export function PackageDetailCustomizer({
                   </button>
                   <button
                     aria-label="Next setup photo"
-                    className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7E7F9A]/30 bg-[#272838]/80 text-[#F9F8F8] backdrop-blur-sm transition-colors hover:border-[#F3DE8A] hover:text-[#F3DE8A] cursor-pointer"
+                    className="absolute right-0 top-1/2 z-10 -translate-y-1/2 inline-flex h-11 w-10 items-center justify-center border-y border-l border-[#111111] bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                     type="button"
                     onClick={handleNextImage}
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
 
-                  {/* Bottom Caption & Frame Counter */}
-                  <div className="absolute bottom-3.5 left-4 right-4 z-10 flex items-center justify-between gap-4 text-xs sm:text-sm">
-                    <p className="font-medium text-[#F9F8F8] truncate">
+                  {/* Bottom Solid Caption Strip */}
+                  <div className="absolute bottom-0 left-0 right-0 z-10 border-t border-[#111111] bg-[#111111]/92 px-4 py-2.5 flex items-center justify-between gap-4">
+                    <p className="font-mono text-xs uppercase tracking-wider text-white truncate">
                       {activeImage.caption}
                     </p>
-                    <span className="font-mono text-xs text-[#F3DE8A] tabular-nums shrink-0">
-                      {activeImageIdx + 1} / {pkg.gallery.length}
+                    <span className="font-mono text-[11px] font-bold uppercase text-[#FF4D00] shrink-0">
+                      VERIFIED PHOTO
                     </span>
                   </div>
                 </div>
 
-                {/* Thumbnail Switcher Strip */}
-                <div className="grid grid-cols-4 gap-3">
+                {/* Bordered 4-Column Thumbnail Switcher Strip */}
+                <div className="grid grid-cols-4 divide-x divide-[#111111] border-b border-[#111111] bg-white">
                   {pkg.gallery.map((thumb, index) => {
                     const isActive = index === activeImageIdx;
                     return (
@@ -470,10 +474,10 @@ export function PackageDetailCustomizer({
                         key={thumb.id}
                         aria-label={`View photo ${index + 1}: ${thumb.caption}`}
                         aria-pressed={isActive}
-                        className={`relative aspect-[4/3] overflow-hidden rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DE8A] ${
+                        className={`relative aspect-[4/3] overflow-hidden transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00] ${
                           isActive
-                            ? "border-[#F3DE8A] ring-2 ring-[#F3DE8A]/40 opacity-100"
-                            : "border-[#7E7F9A]/30 opacity-65 hover:opacity-100 hover:border-[#7E7F9A]/50"
+                            ? "opacity-100 ring-inset ring-2 ring-[#FF4D00]"
+                            : "opacity-55 hover:opacity-100"
                         }`}
                         type="button"
                         onClick={() => setActiveImageIdx(index)}
@@ -485,28 +489,31 @@ export function PackageDetailCustomizer({
                           referrerPolicy="no-referrer"
                           src={thumb.src}
                         />
+                        {isActive && (
+                          <span className="absolute bottom-0 inset-x-0 h-1 bg-[#FF4D00]" />
+                        )}
                       </button>
                     );
                   })}
                 </div>
               </section>
 
-              {/* Tabbed Information Panel (role="tablist") */}
+              {/* Tabbed Specification Panel (role="tablist") */}
               <section
                 aria-label="Package specifications and customer photos"
-                className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden"
+                className="bg-white"
               >
-                {/* Tab Bar */}
+                {/* Bordered Tab Bar */}
                 <div
                   aria-label="Package details tabs"
-                  className="flex items-center border-b border-[#7E7F9A]/30 bg-[#1F202E] overflow-x-auto"
+                  className="flex items-stretch border-b border-[#111111] divide-x divide-[#111111] overflow-x-auto bg-[#F9F9F8]"
                   role="tablist"
                 >
                   {(
                     [
-                      { id: "included", label: "What's Included" },
-                      { id: "setup", label: "Setup & Venue Info" },
-                      { id: "photos", label: "Real Customer Photos" },
+                      { id: "included", label: "01. WHAT'S INCLUDED" },
+                      { id: "setup", label: "02. SETUP & VENUE SPEC" },
+                      { id: "photos", label: "03. REAL HOME PHOTOS" },
                     ] as const
                   ).map((tab) => {
                     const selected = activeTab === tab.id;
@@ -515,30 +522,24 @@ export function PackageDetailCustomizer({
                         key={tab.id}
                         aria-controls={`panel-${tab.id}`}
                         aria-selected={selected}
-                        className={`relative flex-1 min-w-max px-5 py-4 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F3DE8A] ${
+                        className={`flex-1 min-w-max px-5 py-4 font-mono text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00] ${
                           selected
-                            ? "text-[#F9F8F8] bg-[#323347]"
-                            : "text-[#B5B6CA] hover:text-[#F9F8F8]"
+                            ? "bg-[#111111] text-white"
+                            : "text-[#111111] hover:bg-white"
                         }`}
                         id={`tab-${tab.id}`}
                         role="tab"
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
                       >
-                        <span>{tab.label}</span>
-                        {selected && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 h-0.5 bg-[#F3DE8A]"
-                          />
-                        )}
+                        {tab.label}
                       </button>
                     );
                   })}
                 </div>
 
                 {/* Tab Panels */}
-                <div className="p-6 sm:p-7">
+                <div className="p-6 sm:p-8">
                   {/* Tab 1: What's Included */}
                   {activeTab === "included" && (
                     <div
@@ -546,45 +547,43 @@ export function PackageDetailCustomizer({
                       id="panel-included"
                       role="tabpanel"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                        <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                          Everything Delivered &amp; Styled On-Site
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-[#111111]">
+                        <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-[#111111]">
+                          DELIVERED &amp; STYLED ON-SITE
                         </h2>
-                        <span className="text-xs font-medium text-[#B5B6CA]">
-                          Zero hidden material or labour fees
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00]">
+                          ZERO HIDDEN LABOUR FEES
                         </span>
                       </div>
 
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5">
                         {pkg.whatsIncluded.map((item) => (
                           <li
                             key={item}
-                            className="flex items-start gap-3 text-sm leading-relaxed text-[#DFDFE8]"
+                            className="flex items-start gap-2.5 text-sm leading-relaxed text-[#111111]"
                           >
-                            <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="h-4 w-4 text-[#FF4D00] shrink-0 mt-1" />
                             <span>{item}</span>
                           </li>
                         ))}
                       </ul>
 
-                      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#7E7F9A]/30 pt-5 text-xs text-[#B5B6CA]">
-                        <span className="inline-flex items-center gap-1.5 text-[#DFDFE8]">
-                          <ShieldCheck className="h-4 w-4 text-[#F3DE8A]" />
-                          100% On-Time Setup Guarantee
-                        </span>
-                        <span aria-hidden="true" className="text-[#7E7F9A]">
-                          ·
-                        </span>
-                        <span>All latex &amp; chrome balloons stay with you</span>
-                        <span aria-hidden="true" className="text-[#7E7F9A]">
-                          ·
-                        </span>
-                        <span>Next-day complimentary prop pickup</span>
+                      <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 border border-[#111111] divide-y sm:divide-y-0 sm:divide-x divide-[#111111] bg-[#F9F9F8] font-mono text-[11px] uppercase">
+                        <div className="p-3.5 flex items-center gap-2 font-bold text-[#111111]">
+                          <ShieldCheck className="h-4 w-4 text-[#FF4D00] shrink-0" />
+                          <span>ON-TIME GUARANTEE</span>
+                        </div>
+                        <div className="p-3.5 text-zinc-700">
+                          BALLOONS STAY WITH YOU
+                        </div>
+                        <div className="p-3.5 text-zinc-700">
+                          NEXT-DAY PROP PICKUP
+                        </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Tab 2: Setup & Venue Info */}
+                  {/* Tab 2: Setup & Venue Spec */}
                   {activeTab === "setup" && (
                     <div
                       aria-labelledby="tab-setup"
@@ -592,70 +591,70 @@ export function PackageDetailCustomizer({
                       id="panel-setup"
                       role="tabpanel"
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4">
-                          <div className="flex items-center gap-2 text-xs font-medium text-[#B5B6CA]">
-                            <Clock className="h-4 w-4 text-[#F3DE8A]" />
-                            <span>Setup Time</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#111111] divide-y sm:divide-y-0 sm:divide-x divide-[#111111] bg-[#F9F9F8]">
+                        <div className="p-4">
+                          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase text-zinc-500">
+                            <Clock className="h-3.5 w-3.5 text-[#FF4D00]" />
+                            <span>SETUP TIME</span>
                           </div>
-                          <p className="mt-2 font-mono text-lg font-semibold text-[#F9F8F8] tabular-nums">
+                          <p className="mt-2 font-mono text-lg font-bold text-[#111111] tabular-nums">
                             {pkg.setupInfo.setupTime}
                           </p>
                         </div>
 
-                        <div className="rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4">
-                          <div className="flex items-center gap-2 text-xs font-medium text-[#B5B6CA]">
-                            <Maximize2 className="h-4 w-4 text-[#F3DE8A]" />
-                            <span>Space Required</span>
+                        <div className="p-4">
+                          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase text-zinc-500">
+                            <Maximize2 className="h-3.5 w-3.5 text-[#FF4D00]" />
+                            <span>SPACE REQUIRED</span>
                           </div>
-                          <p className="mt-2 font-mono text-lg font-semibold text-[#F9F8F8] tabular-nums">
+                          <p className="mt-2 font-mono text-lg font-bold text-[#111111] tabular-nums">
                             {pkg.setupInfo.spaceRequired}
                           </p>
                         </div>
 
-                        <div className="rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4">
-                          <div className="flex items-center gap-2 text-xs font-medium text-[#B5B6CA]">
-                            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                            <span>Wall Protection</span>
+                        <div className="p-4">
+                          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase text-zinc-500">
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#FF4D00]" />
+                            <span>WALL SAFETY</span>
                           </div>
-                          <p className="mt-2 text-sm font-semibold text-emerald-400">
-                            Wall-Safe Adhesive Guarantee
+                          <p className="mt-2 font-mono text-sm font-bold uppercase text-[#111111]">
+                            ZERO-RESIDUE TAPE
                           </p>
                         </div>
                       </div>
 
-                      <div className="space-y-4 border-t border-[#7E7F9A]/30 pt-5 text-sm">
-                        <div className="flex items-start gap-3">
-                          <ShieldCheck className="h-4.5 w-4.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <div className="divide-y divide-[#111111] border border-[#111111] text-sm">
+                        <div className="p-4 flex items-start gap-3">
+                          <ShieldCheck className="h-4 w-4 text-[#FF4D00] shrink-0 mt-1" />
                           <div>
-                            <p className="font-medium text-[#F9F8F8]">
-                              Wall-Safe Adhesive Guarantee
+                            <p className="font-mono text-xs font-bold uppercase text-[#111111]">
+                              WALL-SAFE ADHESIVE GUARANTEE
                             </p>
-                            <p className="mt-1 text-[#B5B6CA] leading-relaxed">
+                            <p className="mt-1 text-zinc-700 leading-relaxed">
                               {pkg.setupInfo.wallSafety}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3">
-                          <Plug className="h-4.5 w-4.5 text-[#F3DE8A] shrink-0 mt-0.5" />
+                        <div className="p-4 flex items-start gap-3">
+                          <Plug className="h-4 w-4 text-[#FF4D00] shrink-0 mt-1" />
                           <div>
-                            <p className="font-medium text-[#F9F8F8]">
-                              Power &amp; Outlet Requirement
+                            <p className="font-mono text-xs font-bold uppercase text-[#111111]">
+                              POWER &amp; OUTLET REQUIREMENT
                             </p>
-                            <p className="mt-1 text-[#B5B6CA] leading-relaxed">
+                            <p className="mt-1 text-zinc-700 leading-relaxed">
                               {pkg.setupInfo.powerRequired}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3">
-                          <RotateCcw className="h-4.5 w-4.5 text-[#F3DE8A] shrink-0 mt-0.5" />
+                        <div className="p-4 flex items-start gap-3">
+                          <RotateCcw className="h-4 w-4 text-[#FF4D00] shrink-0 mt-1" />
                           <div>
-                            <p className="font-medium text-[#F9F8F8]">
-                              Rented Prop Dismantle
+                            <p className="font-mono text-xs font-bold uppercase text-[#111111]">
+                              RENTED PROP DISMANTLE
                             </p>
-                            <p className="mt-1 text-[#B5B6CA] leading-relaxed">
+                            <p className="mt-1 text-zinc-700 leading-relaxed">
                               {pkg.setupInfo.rentedItemsNote}
                             </p>
                           </div>
@@ -671,21 +670,21 @@ export function PackageDetailCustomizer({
                       id="panel-photos"
                       role="tabpanel"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                        <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                          Unedited Photos From Real Homes
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-[#111111]">
+                        <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-[#111111]">
+                          UNEDITED REAL HOME INSTALLATIONS
                         </h2>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-[#B5B6CA]">
-                          <Camera className="h-3.5 w-3.5 text-[#F3DE8A]" />
-                          Exact package photographed by verified customers
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-zinc-600">
+                          <Camera className="h-3.5 w-3.5 text-[#FF4D00]" />
+                          VERIFIED CUSTOMER SUBMISSIONS
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#111111] divide-y sm:divide-y-0 sm:divide-x divide-[#111111]">
                         {pkg.customerPhotos.map((photo) => (
                           <button
                             key={photo.id}
-                            className="group flex flex-col overflow-hidden rounded-xl border border-[#7E7F9A]/30 bg-[#272838] text-left transition-colors hover:border-[#F3DE8A]/60 cursor-pointer"
+                            className="group flex flex-col bg-white text-left hover:bg-[#F9F9F8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                             type="button"
                             onClick={() =>
                               setLightboxMedia({
@@ -695,7 +694,7 @@ export function PackageDetailCustomizer({
                               })
                             }
                           >
-                            <div className="relative aspect-[4/3] w-full overflow-hidden">
+                            <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#111111]">
                               <Image
                                 alt={photo.alt}
                                 className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -703,16 +702,15 @@ export function PackageDetailCustomizer({
                                 referrerPolicy="no-referrer"
                                 src={photo.src}
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                              <span className="absolute bottom-2.5 left-3 right-3 text-[11px] font-medium text-[#F9F8F8] truncate">
+                              <span className="absolute bottom-0 left-0 bg-[#111111] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white truncate max-w-full">
                                 {photo.celebration}
                               </span>
                             </div>
                             <div className="p-3.5">
-                              <p className="text-xs font-semibold text-[#F9F8F8]">
+                              <p className="font-mono text-xs font-bold uppercase text-[#111111]">
                                 {photo.customerName}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#B5B6CA]">
+                              <p className="mt-0.5 font-mono text-[11px] uppercase text-zinc-500">
                                 {photo.location} · {photo.dateLabel}
                               </p>
                             </div>
@@ -725,85 +723,69 @@ export function PackageDetailCustomizer({
               </section>
             </div>
 
-            {/* RIGHT COLUMN (5 cols — Sticky Booking & Customizer Card) */}
-            <aside className="lg:col-span-5 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 sm:p-7 shadow-2xl space-y-6">
-                {/* Package Header: H1, Rating Badge & Dynamic Price */}
-                <div className="space-y-3 border-b border-[#7E7F9A]/30 pb-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DFDFE8] tabular-nums">
-                      <Star className="h-3.5 w-3.5 fill-[#F3DE8A] text-[#F3DE8A]" />
-                      <strong className="text-[#F9F8F8]">{pkg.rating}</strong>
-                      <span aria-hidden="true" className="text-[#7E7F9A]">
-                        •
-                      </span>
-                      <span>{pkg.verifiedSetups} Verified Setups</span>
-                    </span>
-                    <span className="text-xs font-medium text-[#F3DE8A]">
-                      {pkg.setupInfo.setupTime} setup
-                    </span>
-                  </div>
+            {/* RIGHT COLUMN (5 cols — Sticky Transactional Customizer Matrix) */}
+            <aside className="lg:col-span-5 bg-white border-t lg:border-t-0 border-[#111111]">
+              <div className="lg:sticky lg:top-[53px]">
+                {/* Matrix Header Strip */}
+                <div className="bg-[#111111] text-white px-6 py-3 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider">
+                  <span>SETUP CONFIGURATOR // SLOT LOCK</span>
+                  <span className="inline-flex items-center gap-1 text-[#FF4D00]">
+                    <Star className="h-3.5 w-3.5 fill-[#FF4D00] text-[#FF4D00]" />
+                    {pkg.rating} ({pkg.verifiedSetups})
+                  </span>
+                </div>
 
-                  <h1 className="font-display text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-[#F9F8F8] text-balance">
+                {/* Package Title & Dynamic Price Block */}
+                <div className="border-b border-[#111111] p-6 space-y-3">
+                  <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-[1.05] text-[#111111]">
                     {pkg.title}
                   </h1>
-
-                  <p className="text-sm leading-relaxed text-[#B5B6CA]">
+                  <p className="text-sm text-zinc-700 leading-relaxed">
                     {pkg.shortDescription}
                   </p>
 
-                  {/* Dynamic Price Row */}
                   <div className="flex flex-wrap items-baseline gap-3 pt-1 font-mono tabular-nums">
-                    <span className="text-3xl font-bold text-[#F9F8F8]">
+                    <span className="text-3xl font-bold text-[#111111]">
                       {formatINR(totalPrice)}
                     </span>
-                    <span className="text-base text-[#A3A4BA] line-through">
+                    <del className="text-sm text-zinc-400">
                       {formatINR(pkg.mrp + addonsTotal)}
-                    </span>
-                    <span className="inline-flex items-center rounded-md bg-[#F3DE8A]/15 border border-[#F3DE8A]/40 px-2 py-0.5 text-xs font-semibold text-[#F3DE8A]">
+                    </del>
+                    <span className="bg-[#FF4D00] text-white px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
                       {discountPct}% OFF
                     </span>
                   </div>
 
                   {addonsTotal > 0 && (
-                    <p className="text-xs text-[#DFDFE8] tabular-nums">
-                      Base setup {formatINR(pkg.price)} +{" "}
-                      <span className="text-[#F3DE8A] font-medium">
-                        {selectedAddonObjects.length} add-on
-                        {selectedAddonObjects.length > 1 ? "s" : ""} (
+                    <p className="font-mono text-xs uppercase text-zinc-600 tabular-nums">
+                      BASE {formatINR(pkg.price)} +{" "}
+                      <span className="font-bold text-[#FF4D00]">
+                        {selectedAddonObjects.length} ADD-ON
+                        {selectedAddonObjects.length > 1 ? "S" : ""} (
                         {formatINR(addonsTotal)})
                       </span>
                     </p>
                   )}
                 </div>
 
-                {/* STEP 1: Pincode & Date Lock */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-[#F9F8F8]">
-                      1. Lock Your Pincode &amp; Arrival Slot
-                    </h2>
-                    <span className="text-xs text-[#B5B6CA]">
-                      {selectedCity}
-                    </span>
-                  </div>
-
-                  {/* Pincode Input + Instant Status Badge */}
-                  <div>
-                    <label
-                      className="block text-xs font-medium text-[#DFDFE8] mb-1.5"
-                      htmlFor="pdp-pincode"
-                    >
-                      Delivery Pincode
-                    </label>
+                {/* STEP 1: Pincode, Date & Time Slot Grid */}
+                <div className="divide-y divide-[#111111] border-b border-[#111111]">
+                  {/* Pincode Row */}
+                  <div className="p-5 space-y-2.5">
+                    <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase tracking-wider">
+                      <label className="text-[#111111]" htmlFor="pdp-pincode">
+                        01. DELIVERY PINCODE
+                      </label>
+                      <span className="text-zinc-500">{selectedCity}</span>
+                    </div>
                     <div className="relative">
-                      <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F3DE8A]" />
+                      <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF4D00]" />
                       <input
-                        className="h-11 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] pl-10 pr-4 font-mono text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                        className="h-11 w-full border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm font-bold text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                         id="pdp-pincode"
                         inputMode="numeric"
                         maxLength={6}
-                        placeholder="Enter 6-digit pincode (e.g. 110075)"
+                        placeholder="ENTER 6-DIGIT PINCODE (E.G. 110075)"
                         type="text"
                         value={pincode}
                         onChange={(e) =>
@@ -811,33 +793,33 @@ export function PackageDetailCustomizer({
                         }
                       />
                     </div>
-                    <div className="mt-2 flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase">
                       {pincodeStatus.state === "available" ||
                       pincodeStatus.state === "nextday" ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-1 text-xs font-medium text-emerald-400">
-                          <Check className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1.5 border border-[#111111] bg-[#F9F9F8] px-2.5 py-1 font-bold text-[#111111]">
+                          <Check className="h-3.5 w-3.5 text-[#FF4D00]" />
                           <span>{pincodeStatus.message}</span>
                         </span>
                       ) : (
-                        <span className="text-xs text-[#B5B6CA]">
+                        <span className="text-zinc-500">
                           {pincodeStatus.message}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Event Date Picker */}
-                  <div>
+                  {/* Date Row */}
+                  <div className="p-5 space-y-2">
                     <label
-                      className="block text-xs font-medium text-[#DFDFE8] mb-1.5"
+                      className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111]"
                       htmlFor="pdp-event-date"
                     >
-                      Celebration Date
+                      02. CELEBRATION DATE
                     </label>
                     <div className="relative">
-                      <Calendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F3DE8A]" />
+                      <Calendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF4D00]" />
                       <input
-                        className="h-11 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] pl-10 pr-4 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none [color-scheme:dark]"
+                        className="h-11 w-full border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm font-bold text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                         id="pdp-event-date"
                         min={getTodayDateString()}
                         type="date"
@@ -847,22 +829,24 @@ export function PackageDetailCustomizer({
                     </div>
                   </div>
 
-                  {/* Time Slot Selector Pills */}
-                  <div>
-                    <p className="text-xs font-medium text-[#DFDFE8] mb-2">
-                      Select 2-Hour Decorator Arrival Slot
+                  {/* Arrival Slot Matrix */}
+                  <div className="p-5 space-y-2.5">
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                      03. 2-HOUR DECORATOR ARRIVAL SLOT
                     </p>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {CUSTOMIZER_TIME_SLOTS.map((slot) => {
+                    <div className="grid grid-cols-2 border border-[#111111]">
+                      {CUSTOMIZER_TIME_SLOTS.map((slot, i) => {
                         const isSelected = selectedSlot === slot;
                         return (
                           <button
                             key={slot}
                             aria-pressed={isSelected}
-                            className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DE8A] ${
+                            className={`h-11 px-3 font-mono text-xs font-bold uppercase transition-colors whitespace-nowrap cursor-pointer tabular-nums focus-visible:outline-2 focus-visible:outline-[#FF4D00] ${
+                              i % 2 === 0 ? "border-r border-[#111111]" : ""
+                            } ${i < 2 ? "border-b border-[#111111]" : ""} ${
                               isSelected
-                                ? "border-[#F3DE8A] bg-[#F3DE8A]/15 text-[#F9F8F8] font-semibold"
-                                : "border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#7E7F9A]/50 hover:text-[#F9F8F8]"
+                                ? "bg-[#111111] text-white"
+                                : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
                             }`}
                             type="button"
                             onClick={() => setSelectedSlot(slot)}
@@ -876,27 +860,27 @@ export function PackageDetailCustomizer({
                 </div>
 
                 {/* STEP 2: Interactive Add-Ons Accordion */}
-                <div className="rounded-xl border border-[#7E7F9A]/30 bg-[#272838] overflow-hidden">
+                <div className="border-b border-[#111111]">
                   <button
                     aria-expanded={addonsOpen}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#323347]/70 cursor-pointer"
+                    className="flex w-full items-center justify-between gap-3 bg-[#F9F9F8] px-5 py-4 text-left hover:bg-zinc-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                     type="button"
                     onClick={() => setAddonsOpen((open) => !open)}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Sparkles className="h-4 w-4 text-[#F3DE8A] shrink-0" />
-                      <span className="text-sm font-semibold text-[#F9F8F8] truncate">
-                        2. Personalize with Add-Ons
+                      <Sparkles className="h-4 w-4 text-[#FF4D00] shrink-0" />
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#111111] truncate">
+                        04. PERSONALIZE WITH ADD-ONS
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-xs text-[#F3DE8A] tabular-nums">
+                      <span className="font-mono text-xs font-bold uppercase text-[#FF4D00] tabular-nums">
                         {selectedAddonObjects.length > 0
                           ? `+${formatINR(addonsTotal)}`
-                          : "Optional"}
+                          : "OPTIONAL"}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 text-[#B5B6CA] transition-transform duration-200 ${
+                        className={`h-4 w-4 text-[#111111] transition-transform duration-200 ${
                           addonsOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -904,14 +888,14 @@ export function PackageDetailCustomizer({
                   </button>
 
                   {addonsOpen && (
-                    <div className="divide-y divide-[#7E7F9A]/25 border-t border-[#7E7F9A]/30">
+                    <div className="divide-y divide-[#111111] border-t border-[#111111]">
                       {CUSTOMIZER_ADDONS.map((addon) => {
                         const checked = selectedAddons.includes(addon.id);
                         return (
                           <div
                             key={addon.id}
-                            className={`p-3.5 transition-colors ${
-                              checked ? "bg-[#1F202E]" : "bg-[#272838]"
+                            className={`p-4 transition-colors ${
+                              checked ? "bg-[#F9F9F8]" : "bg-white"
                             }`}
                           >
                             <label className="flex items-start gap-3 cursor-pointer">
@@ -923,10 +907,10 @@ export function PackageDetailCustomizer({
                               />
                               <span
                                 aria-hidden="true"
-                                className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                                className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center border border-[#111111] transition-colors ${
                                   checked
-                                    ? "border-[#F3DE8A] bg-[#F3DE8A] text-[#272838]"
-                                    : "border-[#7E7F9A]/45 bg-[#323347]"
+                                    ? "bg-[#FF4D00] border-[#FF4D00] text-white"
+                                    : "bg-white"
                                 }`}
                               >
                                 {checked && (
@@ -934,8 +918,7 @@ export function PackageDetailCustomizer({
                                 )}
                               </span>
 
-                              {/* Add-on Thumbnail */}
-                              <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg border border-[#7E7F9A]/30 bg-[#323347]">
+                              <div className="relative h-12 w-14 shrink-0 overflow-hidden border border-[#111111] bg-[#F9F9F8]">
                                 <Image
                                   alt={addon.imageAlt}
                                   className="object-cover"
@@ -945,17 +928,16 @@ export function PackageDetailCustomizer({
                                 />
                               </div>
 
-                              {/* Title + Price */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
-                                  <span className="text-xs sm:text-sm font-medium text-[#F9F8F8] leading-snug">
+                                  <span className="text-xs sm:text-sm font-bold uppercase tracking-tight text-[#111111] leading-snug">
                                     {addon.title}
                                   </span>
-                                  <span className="font-mono text-xs sm:text-sm font-semibold text-[#F3DE8A] tabular-nums shrink-0">
-                                    + {formatINR(addon.price)}
+                                  <span className="font-mono text-xs sm:text-sm font-bold text-[#FF4D00] tabular-nums shrink-0">
+                                    +{formatINR(addon.price)}
                                   </span>
                                 </div>
-                                <p className="mt-0.5 text-[11px] text-[#B5B6CA] leading-snug">
+                                <p className="mt-0.5 text-xs text-zinc-600 leading-snug">
                                   {addon.subtitle}
                                 </p>
                               </div>
@@ -965,13 +947,13 @@ export function PackageDetailCustomizer({
                             {checked && addon.inputType === "digits" && (
                               <div className="mt-3 pl-8 flex items-center gap-3">
                                 <label
-                                  className="text-xs font-medium text-[#DFDFE8] whitespace-nowrap"
+                                  className="font-mono text-[11px] font-bold uppercase text-[#111111] whitespace-nowrap"
                                   htmlFor="addon-foil-digits"
                                 >
                                   {addon.inputLabel}:
                                 </label>
                                 <input
-                                  className="h-9 w-24 rounded-lg border border-[#F3DE8A]/60 bg-[#323347] px-3 font-mono text-sm font-semibold text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                                  className="h-9 w-24 border border-[#111111] bg-white px-3 font-mono text-sm font-bold text-[#111111] placeholder:text-zinc-400 focus:border-[#FF4D00] focus:outline-none tabular-nums"
                                   id="addon-foil-digits"
                                   inputMode="numeric"
                                   maxLength={2}
@@ -984,8 +966,8 @@ export function PackageDetailCustomizer({
                                     )
                                   }
                                 />
-                                <span className="text-[11px] text-[#B5B6CA]">
-                                  1–2 digits included
+                                <span className="font-mono text-[10px] uppercase text-zinc-500">
+                                  1–2 DIGITS
                                 </span>
                               </div>
                             )}
@@ -994,13 +976,13 @@ export function PackageDetailCustomizer({
                             {checked && addon.inputType === "text" && (
                               <div className="mt-3 pl-8">
                                 <label
-                                  className="block text-xs font-medium text-[#DFDFE8] mb-1"
+                                  className="block font-mono text-[11px] font-bold uppercase text-[#111111] mb-1"
                                   htmlFor="addon-custom-name"
                                 >
                                   {addon.inputLabel}
                                 </label>
                                 <input
-                                  className="h-9 w-full rounded-lg border border-[#F3DE8A]/60 bg-[#323347] px-3 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
+                                  className="h-9 w-full border border-[#111111] bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:border-[#FF4D00] focus:outline-none"
                                   id="addon-custom-name"
                                   maxLength={24}
                                   placeholder={addon.inputPlaceholder}
@@ -1019,62 +1001,64 @@ export function PackageDetailCustomizer({
                   )}
                 </div>
 
-                {/* Dual Conversion CTAs */}
-                <div className="space-y-3 pt-1">
-                  {/* Primary Full-Width CTA: Rose-Coral #EB9486 */}
-                  <Button
-                    className="h-12 w-full rounded-xl bg-[#EB9486] px-5 text-sm sm:text-base font-semibold text-[#272838] hover:bg-[#F2A79B] transition-colors flex items-center justify-center gap-2 whitespace-nowrap tabular-nums"
-                    onPress={handleProceedToBook}
+                {/* Dual Full-Bleed Conversion CTAs */}
+                <div className="divide-y divide-[#111111]">
+                  <button
+                    className="flex h-14 w-full items-center justify-between bg-[#FF4D00] px-6 font-mono text-sm font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer tabular-nums focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                    type="button"
+                    onClick={handleProceedToBook}
                   >
-                    <span>Proceed to Book ({formatINR(totalPrice)})</span>
+                    <span>PROCEED TO BOOK ({formatINR(totalPrice)})</span>
                     <ArrowRight className="h-4 w-4" />
-                  </Button>
+                  </button>
 
-                  {/* Secondary Full-Width CTA: Customize on WhatsApp */}
                   <a
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-5 text-sm font-semibold text-[#F9F8F8] transition-colors hover:border-emerald-500/60 hover:bg-emerald-500/10 whitespace-nowrap"
+                    className="flex h-12 w-full items-center justify-between bg-white px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                     href={whatsappUrl}
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    <MessageCircle className="h-4 w-4 text-emerald-400" />
-                    <span>Customize on WhatsApp</span>
+                    <span className="inline-flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-[#FF4D00]" />
+                      CUSTOMIZE ON WHATSAPP
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 </div>
 
-                {/* Inline Reassurance Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#7E7F9A]/30 pt-4 text-[11px] text-[#B5B6CA]">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                    Free rescheduling up to 6 hrs prior
+                {/* Reassurance Footer Row */}
+                <div className="border-t border-[#111111] bg-[#F9F9F8] px-6 py-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-zinc-600">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#111111]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#FF4D00]" />
+                    FREE RESCHEDULE 6 HRS PRIOR
                   </span>
-                  <span>Pay online or after setup</span>
+                  <span>PAY ONLINE OR AFTER SETUP</span>
                 </div>
               </div>
             </aside>
           </div>
 
-          {/* BOTTOM SECTION 1: "Customers Also Loved" 4-Card Similar Packages Grid */}
-          <section className="mt-20 border-t border-[#7E7F9A]/30 pt-14">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-              <div>
-                <p className="text-xs font-medium text-[#F3DE8A]">
-                  Handpicked Alternatives · Same-Day Ready
-                </p>
-                <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#F9F8F8]">
-                  Customers Also Loved
+          {/* BOTTOM SECTION 1: "Customers Also Loved" 4-Column Bordered Matrix */}
+          <section className="border-b border-[#111111]">
+            <div className="border-b border-[#111111] bg-[#111111] text-white px-6 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+                  [SYS.ALT]
+                </span>
+                <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-wider">
+                  CUSTOMERS ALSO LOVED // SAME-DAY READY
                 </h2>
               </div>
               <Link
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F3DE8A] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-                href="/#packages"
+                className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/#catalog"
               >
-                <span>Browse All Packages</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>BROWSE ALL SETUPS</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#111111]">
               {similarPackages.map((item) => {
                 const itemDiscount = Math.round(
                   ((item.mrp - item.price) / item.mrp) * 100
@@ -1082,50 +1066,48 @@ export function PackageDetailCustomizer({
                 return (
                   <Link
                     key={item.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F3DE8A]/60"
+                    className="group flex flex-col justify-between bg-white hover:bg-[#F9F9F8] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                     href={`/packages/${item.id}`}
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#272838]">
-                      <Image
-                        alt={item.imageAlt}
-                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                        fill
-                        referrerPolicy="no-referrer"
-                        src={item.image}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-                      <div className="absolute bottom-3 left-3.5 right-3.5 z-10 flex items-center justify-between text-xs text-[#F9F8F8]">
-                        <span className="inline-flex items-center gap-1 font-medium">
-                          <Clock className="h-3.5 w-3.5 text-[#F3DE8A]" />
-                          {item.duration}
-                        </span>
-                        <span className="font-mono text-[11px] font-semibold text-[#F3DE8A] tabular-nums">
+                    <div>
+                      <div className="border-b border-[#111111] px-4 py-2 flex items-center justify-between font-mono text-[11px] uppercase">
+                        <span className="text-zinc-600">{item.duration}</span>
+                        <span className="font-bold text-[#FF4D00]">
                           {itemDiscount}% OFF
                         </span>
                       </div>
+
+                      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#111111] bg-[#F9F9F8]">
+                        <Image
+                          alt={item.imageAlt}
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                          fill
+                          referrerPolicy="no-referrer"
+                          src={item.image}
+                        />
+                        <span className="absolute bottom-0 left-0 bg-[#111111] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white">
+                          {item.occasion}
+                        </span>
+                      </div>
+
+                      <div className="p-4">
+                        <h3 className="text-base font-black uppercase tracking-tight text-[#111111] group-hover:text-[#FF4D00] transition-colors">
+                          {item.title}
+                        </h3>
+                      </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <p className="text-[11px] font-medium text-[#B5B6CA]">
-                        {item.occasion}
-                      </p>
-                      <h3 className="mt-1 text-base font-semibold leading-snug text-[#F9F8F8] group-hover:text-[#F3DE8A] transition-colors">
-                        {item.title}
-                      </h3>
-
-                      <div className="mt-auto pt-4 flex items-center justify-between border-t border-[#7E7F9A]/30">
-                        <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                          <span className="text-lg font-bold text-[#F9F8F8]">
-                            {formatINR(item.price)}
-                          </span>
-                          <span className="text-xs text-[#A3A4BA] line-through">
-                            {formatINR(item.mrp)}
-                          </span>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#EB9486]">
-                          <span>Customize</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                    <div className="border-t border-[#111111] grid grid-cols-2 divide-x divide-[#111111]">
+                      <div className="px-4 py-3 flex items-baseline gap-1.5 font-mono tabular-nums">
+                        <span className="text-sm font-bold text-[#111111]">
+                          {formatINR(item.price)}
                         </span>
+                        <del className="text-[11px] text-zinc-400">
+                          {formatINR(item.mrp)}
+                        </del>
+                      </div>
+                      <div className="flex items-center justify-center bg-[#F9F9F8] group-hover:bg-[#FF4D00] group-hover:text-white font-mono text-[11px] font-bold uppercase transition-colors">
+                        CONFIGURE +
                       </div>
                     </div>
                   </Link>
@@ -1134,109 +1116,110 @@ export function PackageDetailCustomizer({
             </div>
           </section>
 
-          {/* BOTTOM SECTION 2: Compact FAQ Accordion */}
-          <section className="mt-16 border-t border-[#7E7F9A]/30 pt-14">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-4 space-y-3">
-                <p className="text-xs font-medium text-[#F3DE8A]">
-                  Before You Book
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#F9F8F8]">
-                  Frequently Asked Questions
-                </h2>
-                <p className="text-sm leading-relaxed text-[#B5B6CA]">
-                  Clear answers on wall protection, decorator arrival windows,
-                  and hassle-free rescheduling.
-                </p>
-                <a
-                  className="inline-flex items-center gap-2 pt-2 text-sm font-medium text-[#F9F8F8] hover:text-[#F3DE8A] transition-colors"
-                  href="tel:+919810000000"
-                >
-                  <Phone className="h-4 w-4 text-[#F3DE8A]" />
-                  <span className="tabular-nums">
-                    Need help? Call +91 98100 00000
-                  </span>
-                </a>
-              </div>
+          {/* BOTTOM SECTION 2: Architectural FAQ Accordion */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]">
+            <div className="lg:col-span-4 p-6 sm:p-8 lg:border-r border-[#111111] bg-[#F9F9F8] space-y-4">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+                [SYS.FAQ // BEFORE YOU BOOK]
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#111111]">
+                FREQUENTLY ASKED QUESTIONS
+              </h2>
+              <p className="text-sm text-zinc-700 leading-relaxed">
+                Clear specifications on wall protection, decorator arrival
+                windows, and zero-penalty rescheduling.
+              </p>
+              <a
+                className="inline-flex items-center gap-2 border border-[#111111] bg-white px-4 py-2.5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="tel:+919810000000"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FF4D00]" />
+                <span className="tabular-nums">+91 98100 00000</span>
+              </a>
+            </div>
 
-              <div className="lg:col-span-8 divide-y divide-[#7E7F9A]/25 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
-                {PACKAGE_FAQS.map((faq) => {
-                  const isOpen = openFaqId === faq.id;
-                  return (
-                    <div key={faq.id}>
-                      <button
-                        aria-expanded={isOpen}
-                        className="flex w-full items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left transition-colors hover:bg-[#1F202E] cursor-pointer"
-                        type="button"
-                        onClick={() =>
-                          setOpenFaqId((prev) =>
-                            prev === faq.id ? "" : faq.id
-                          )
-                        }
-                      >
-                        <span className="text-sm sm:text-base font-medium text-[#F9F8F8]">
-                          {faq.question}
+            <div className="lg:col-span-8 divide-y divide-[#111111] bg-white border-t lg:border-t-0 border-[#111111]">
+              {PACKAGE_FAQS.map((faq, idx) => {
+                const isOpen = openFaqId === faq.id;
+                return (
+                  <div key={faq.id}>
+                    <button
+                      aria-expanded={isOpen}
+                      className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left hover:bg-[#F9F9F8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                      type="button"
+                      onClick={() =>
+                        setOpenFaqId((prev) => (prev === faq.id ? "" : faq.id))
+                      }
+                    >
+                      <span className="flex items-center gap-3 text-sm font-bold uppercase tracking-tight text-[#111111]">
+                        <span className="font-mono text-xs text-[#FF4D00]">
+                          0{idx + 1}.
                         </span>
-                        <ChevronDown
-                          className={`h-4 w-4 text-[#B5B6CA] shrink-0 transition-transform duration-200 ${
-                            isOpen ? "rotate-180 text-[#F3DE8A]" : ""
-                          }`}
-                        />
-                      </button>
-                      {isOpen && (
-                        <div className="px-5 sm:px-6 pb-5 text-sm leading-relaxed text-[#DFDFE8]">
-                          {faq.answer}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                        <span>{faq.question}</span>
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#111111] shrink-0 transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-[#FF4D00]" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-[#D4D4D8] bg-[#F9F9F8] px-6 py-4 text-sm leading-relaxed text-zinc-700">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         </main>
 
-        {/* Compact Mobile Sticky Bottom Bar (<= 60px height) */}
-        <div className="fixed bottom-0 inset-x-0 z-40 border-t border-[#7E7F9A]/30 bg-[#272838]/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] text-[#B5B6CA] truncate">
-                {selectedSlot} · {formatReadableDate(eventDate)}
-              </p>
-              <p className="font-mono text-lg font-bold text-[#F9F8F8] tabular-nums">
-                {formatINR(totalPrice)}
-              </p>
-            </div>
-            <Button
-              className="h-11 rounded-xl bg-[#EB9486] px-5 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] whitespace-nowrap shrink-0"
-              onPress={handleProceedToBook}
-            >
-              Proceed to Book →
-            </Button>
+        {/* Mobile Sticky Bottom Action Bar (Strict Zero Radius) */}
+        <div className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 border-t-2 border-[#111111] bg-white lg:hidden">
+          <div className="px-4 py-2.5 flex flex-col justify-center border-r border-[#111111]">
+            <p className="font-mono text-[10px] uppercase text-zinc-500 truncate">
+              {selectedSlot}
+            </p>
+            <p className="font-mono text-base font-bold text-[#111111] tabular-nums">
+              {formatINR(totalPrice)}
+            </p>
           </div>
+          <button
+            className="bg-[#FF4D00] px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer"
+            type="button"
+            onClick={handleProceedToBook}
+          >
+            BOOK SLOT →
+          </button>
         </div>
 
-        {/* Fullscreen Image Lightbox Modal */}
+        {/* Fullscreen Image Lightbox Modal (Zero Radius) */}
         {lightboxMedia && (
           <div
             aria-modal="true"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
             role="dialog"
             onClick={() => setLightboxMedia(null)}
           >
             <div
-              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#7E7F9A]/30 bg-[#323347]"
+              className="relative w-full max-w-4xl border-2 border-[#111111] bg-white"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                aria-label="Close image preview"
-                className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7E7F9A]/30 bg-[#272838]/85 text-[#F9F8F8] hover:border-[#F3DE8A] cursor-pointer"
-                type="button"
-                onClick={() => setLightboxMedia(null)}
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <div className="relative aspect-[4/3] w-full bg-[#272838]">
+              <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] px-4 py-2.5 text-white">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider truncate pr-4">
+                  {lightboxMedia.caption}
+                </span>
+                <button
+                  aria-label="Close image preview"
+                  className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] transition-colors cursor-pointer"
+                  type="button"
+                  onClick={() => setLightboxMedia(null)}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="relative aspect-[4/3] w-full bg-[#111111]">
                 <Image
                   alt={lightboxMedia.alt}
                   className="object-contain"
@@ -1245,35 +1228,32 @@ export function PackageDetailCustomizer({
                   src={lightboxMedia.src}
                 />
               </div>
-              <div className="border-t border-[#7E7F9A]/30 px-5 py-3.5 text-sm text-[#DFDFE8]">
-                {lightboxMedia.caption}
-              </div>
             </div>
           </div>
         )}
 
-        {/* Instant Booking Checkout Modal */}
+        {/* Instant Booking Checkout Modal (Strict Zero Radius Swiss Grid) */}
         {checkoutOpen && (
           <div
             aria-modal="true"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
             role="dialog"
           >
-            <div className="relative my-auto w-full max-w-lg rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
+            <div className="relative my-auto w-full max-w-lg border-2 border-[#111111] bg-white text-[#111111]">
+              <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
                 <div>
-                  <p className="text-xs font-medium text-[#F3DE8A]">
-                    {selectedCity} · Pincode {pincode || "TBD"}
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00]">
+                    {selectedCity} {"//"} PINCODE {pincode || "TBD"}
                   </p>
-                  <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
+                  <h2 className="mt-0.5 text-lg font-black uppercase tracking-tight">
                     {confirmedBooking
-                      ? "Decorator Slot Locked"
-                      : "Confirm Your Celebration Slot"}
+                      ? "DECORATOR SLOT LOCKED"
+                      : "CONFIRM CELEBRATION SLOT"}
                   </h2>
                 </div>
                 <button
                   aria-label="Close booking dialog"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] transition-colors cursor-pointer"
                   type="button"
                   onClick={() => setCheckoutOpen(false)}
                 >
@@ -1283,15 +1263,15 @@ export function PackageDetailCustomizer({
 
               {confirmedBooking ? (
                 <div className="p-6 space-y-5">
-                  <div className="flex items-start gap-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 border border-[#111111] bg-[#F9F9F8] p-4">
+                    <CheckCircle2 className="h-5 w-5 text-[#FF4D00] shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-semibold text-[#F9F8F8]">
-                        Booking confirmed for {confirmedBooking.customerName}!
+                      <p className="font-mono text-xs font-bold uppercase text-[#111111]">
+                        BOOKING CONFIRMED FOR {confirmedBooking.customerName}
                       </p>
-                      <p className="mt-1 text-xs text-[#DFDFE8]">
+                      <p className="mt-1 text-xs text-zinc-700">
                         Reference ID:{" "}
-                        <span className="font-mono font-semibold text-[#F3DE8A]">
+                        <span className="font-mono font-bold text-[#FF4D00]">
                           {confirmedBooking.orderId}
                         </span>{" "}
                         — Our stylist will message you on WhatsApp 45 mins
@@ -1300,75 +1280,74 @@ export function PackageDetailCustomizer({
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4 text-xs sm:text-sm">
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#B5B6CA]">Setup</span>
-                      <span className="font-medium text-[#F9F8F8] text-right">
+                  <div className="divide-y divide-[#111111] border border-[#111111] bg-white font-mono text-xs">
+                    <div className="px-4 py-3 flex justify-between gap-4">
+                      <span className="text-zinc-500 uppercase">SETUP</span>
+                      <span className="font-bold text-right uppercase">
                         {pkg.title}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#B5B6CA]">Date &amp; Slot</span>
-                      <span className="font-medium text-[#F9F8F8] tabular-nums text-right">
+                    <div className="px-4 py-3 flex justify-between gap-4">
+                      <span className="text-zinc-500 uppercase">DATE &amp; SLOT</span>
+                      <span className="font-bold tabular-nums text-right uppercase">
                         {formatReadableDate(eventDate)} · {selectedSlot}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#B5B6CA]">Venue</span>
-                      <span className="font-medium text-[#F9F8F8] text-right">
+                    <div className="px-4 py-3 flex justify-between gap-4">
+                      <span className="text-zinc-500 uppercase">VENUE</span>
+                      <span className="font-bold text-right">
                         {confirmedBooking.address} ({pincode})
                       </span>
                     </div>
-                    <div className="flex justify-between gap-4 border-t border-[#7E7F9A]/30 pt-2.5">
-                      <span className="font-medium text-[#DFDFE8]">
-                        Total Payable
-                      </span>
-                      <span className="font-mono text-base font-bold text-[#F3DE8A] tabular-nums">
+                    <div className="px-4 py-3 flex justify-between gap-4 bg-[#F9F9F8]">
+                      <span className="font-bold uppercase">TOTAL PAYABLE</span>
+                      <span className="text-base font-bold text-[#FF4D00] tabular-nums">
                         {formatINR(confirmedBooking.total)}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#111111] divide-y sm:divide-y-0 sm:divide-x divide-[#111111]">
                     <a
-                      className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] text-sm font-semibold text-[#F9F8F8] hover:border-emerald-500/60"
+                      className="flex h-12 items-center justify-center gap-2 bg-white font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
                       href={whatsappUrl}
                       rel="noopener noreferrer"
                       target="_blank"
                     >
-                      <MessageCircle className="h-4 w-4 text-emerald-400" />
-                      <span>Send Details on WhatsApp</span>
+                      <MessageCircle className="h-4 w-4 text-[#FF4D00]" />
+                      <span>WHATSAPP DETAILS</span>
                     </a>
-                    <Button
-                      className="h-11 flex-1 rounded-xl bg-[#EB9486] text-sm font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                      onPress={() => setCheckoutOpen(false)}
+                    <button
+                      className="h-12 bg-[#FF4D00] font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] transition-colors cursor-pointer"
+                      type="button"
+                      onClick={() => setCheckoutOpen(false)}
                     >
-                      Done
-                    </Button>
+                      DONE
+                    </button>
                   </div>
                 </div>
               ) : (
                 <form className="p-6 space-y-4" onSubmit={handleConfirmBooking}>
                   {/* Customized Order Summary */}
-                  <div className="rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-4 space-y-2 text-xs">
+                  <div className="border border-[#111111] bg-[#F9F9F8] p-4 space-y-2 text-xs">
                     <div className="flex items-start justify-between gap-3">
-                      <span className="font-semibold text-sm text-[#F9F8F8]">
+                      <span className="font-bold uppercase text-sm text-[#111111]">
                         {pkg.title}
                       </span>
-                      <span className="font-mono font-semibold text-[#F9F8F8] tabular-nums">
+                      <span className="font-mono font-bold text-[#111111] tabular-nums">
                         {formatINR(pkg.price)}
                       </span>
                     </div>
-                    <p className="text-[#B5B6CA] tabular-nums">
-                      {formatReadableDate(eventDate)} · {selectedSlot} · Pincode{" "}
-                      {pincode || "Pending"}
+                    <p className="font-mono text-[11px] uppercase text-zinc-600 tabular-nums">
+                      {formatReadableDate(eventDate)} · {selectedSlot} · PINCODE{" "}
+                      {pincode || "PENDING"}
                     </p>
                     {selectedAddonObjects.length > 0 && (
-                      <div className="border-t border-[#7E7F9A]/30 pt-2 space-y-1">
+                      <div className="border-t border-[#111111] pt-2 space-y-1 font-mono">
                         {selectedAddonObjects.map((addon) => (
                           <div
                             key={addon.id}
-                            className="flex items-center justify-between text-[#DFDFE8]"
+                            className="flex items-center justify-between text-[#111111]"
                           >
                             <span>
                               {addon.title}
@@ -1380,7 +1359,7 @@ export function PackageDetailCustomizer({
                                 ? ` ("${customNameText.trim()}")`
                                 : ""}
                             </span>
-                            <span className="font-mono text-[#F3DE8A] tabular-nums">
+                            <span className="font-bold text-[#FF4D00] tabular-nums">
                               +{formatINR(addon.price)}
                             </span>
                           </div>
@@ -1391,11 +1370,11 @@ export function PackageDetailCustomizer({
 
                   <div className="space-y-3">
                     <label className="block">
-                      <span className="text-xs font-medium text-[#DFDFE8]">
-                        Your Full Name
+                      <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                        YOUR FULL NAME *
                       </span>
                       <input
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
+                        className="mt-1 h-10 w-full border border-[#111111] bg-white px-3 text-sm text-[#111111] placeholder:text-zinc-400 focus:border-[#FF4D00] focus:outline-none"
                         placeholder="e.g., Ananya Verma"
                         required
                         type="text"
@@ -1405,11 +1384,11 @@ export function PackageDetailCustomizer({
                     </label>
 
                     <label className="block">
-                      <span className="text-xs font-medium text-[#DFDFE8]">
-                        WhatsApp / Mobile Number
+                      <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                        WHATSAPP / MOBILE NUMBER *
                       </span>
                       <input
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                        className="mt-1 h-10 w-full border border-[#111111] bg-white px-3 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:border-[#FF4D00] focus:outline-none tabular-nums"
                         placeholder="+91 98100 12345"
                         required
                         type="tel"
@@ -1419,11 +1398,11 @@ export function PackageDetailCustomizer({
                     </label>
 
                     <label className="block">
-                      <span className="text-xs font-medium text-[#DFDFE8]">
-                        Complete Home / Venue Address
+                      <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                        COMPLETE HOME / VENUE ADDRESS *
                       </span>
                       <input
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
+                        className="mt-1 h-10 w-full border border-[#111111] bg-white px-3 text-sm text-[#111111] placeholder:text-zinc-400 focus:border-[#FF4D00] focus:outline-none"
                         placeholder="Flat 402, Lotus Apartments, Dwarka Sector 12"
                         required
                         type="text"
@@ -1434,26 +1413,26 @@ export function PackageDetailCustomizer({
                   </div>
 
                   {checkoutError && (
-                    <p className="rounded-lg border border-[#EB9486]/40 bg-[#EB9486]/10 px-3 py-2 text-xs text-[#F5B7AD]">
+                    <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                       {checkoutError}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between gap-4 border-t border-[#7E7F9A]/30 pt-4">
+                  <div className="flex items-center justify-between gap-4 border-t border-[#111111] pt-4">
                     <div>
-                      <p className="text-[11px] text-[#B5B6CA]">
-                        All-inclusive total
+                      <p className="font-mono text-[10px] uppercase text-zinc-500">
+                        ALL-INCLUSIVE TOTAL
                       </p>
-                      <p className="font-mono text-2xl font-bold text-[#F9F8F8] tabular-nums">
+                      <p className="font-mono text-2xl font-bold text-[#111111] tabular-nums">
                         {formatINR(totalPrice)}
                       </p>
                     </div>
-                    <Button
-                      className="h-11 rounded-xl bg-[#EB9486] px-6 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B]"
+                    <button
+                      className="h-12 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
                       type="submit"
                     >
-                      Lock Booking Slot
-                    </Button>
+                      LOCK BOOKING SLOT →
+                    </button>
                   </div>
                 </form>
               )}

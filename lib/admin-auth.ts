@@ -1,11 +1,22 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+import type {
+  PublicRoleAccount,
+  RoleAccount,
+  UserRole,
+} from "@/lib/admin-types";
 
-interface SessionPayload {
+const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+const VALID_ROLES: UserRole[] = ["admin", "user", "worker"];
+
+export interface RoleSessionPayload {
   sub: string;
-  role: "admin";
+  accountId: string;
+  name: string;
+  role: UserRole;
+  crewName?: string;
+  phone?: string;
   jti: string;
   iat: number;
   exp: number;
@@ -36,12 +47,22 @@ function getRevokedSet(): Set<string> {
   return globalThis.__himntsRevokedSessionIds;
 }
 
-export function isEnvPasscodeConfigured(): boolean {
-  return Boolean(process.env.ADMIN_PASSCODE?.trim());
+export function isValidUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && VALID_ROLES.includes(value as UserRole);
 }
 
-export function getConfiguredAdminEmail(): string {
-  return process.env.ADMIN_EMAIL?.trim().toLowerCase() || "admin@himnts.in";
+export function toPublicAccount(account: RoleAccount): PublicRoleAccount {
+  return {
+    id: account.id,
+    email: account.email,
+    name: account.name,
+    role: account.role,
+    phone: account.phone,
+    crewName: account.crewName,
+    isActive: account.isActive,
+    createdAt: account.createdAt,
+    updatedAt: account.updatedAt,
+  };
 }
 
 export function hashPassword(password: string): { salt: string; hash: string } {
@@ -65,19 +86,6 @@ export function verifyPasswordHash(
   }
 }
 
-export function verifyEnvPasscode(candidate: string): boolean {
-  const configured = process.env.ADMIN_PASSCODE?.trim();
-  if (!configured) return false;
-  const candidateBuf = Buffer.from(candidate, "utf8");
-  const expectedBuf = Buffer.from(configured, "utf8");
-  if (candidateBuf.length !== expectedBuf.length) {
-    // Still perform a dummy comparison to keep timing uniform
-    crypto.timingSafeEqual(expectedBuf, expectedBuf);
-    return false;
-  }
-  return crypto.timingSafeEqual(candidateBuf, expectedBuf);
-}
-
 function toBase64Url(input: string | Buffer): string {
   return Buffer.from(input)
     .toString("base64")
@@ -94,15 +102,26 @@ function fromBase64Url(input: string): string {
   return Buffer.from(padded, "base64").toString("utf8");
 }
 
-export function createAdminSessionToken(email: string): {
+export function createRoleSessionToken(account: {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  crewName?: string;
+  phone?: string;
+}): {
   token: string;
   expiresAt: string;
 } {
   const nowSec = Math.floor(Date.now() / 1000);
   const expSec = nowSec + SESSION_TTL_SECONDS;
-  const payload: SessionPayload = {
-    sub: email.toLowerCase(),
-    role: "admin",
+  const payload: RoleSessionPayload = {
+    sub: account.email.toLowerCase(),
+    accountId: account.id,
+    name: account.name,
+    role: account.role,
+    ...(account.crewName ? { crewName: account.crewName } : {}),
+    ...(account.phone ? { phone: account.phone } : {}),
     jti: crypto.randomUUID(),
     iat: nowSec,
     exp: expSec,
@@ -121,7 +140,9 @@ export function createAdminSessionToken(email: string): {
   };
 }
 
-export function verifyAdminSessionToken(token: string): SessionPayload | null {
+export function verifyRoleSessionToken(
+  token: string
+): RoleSessionPayload | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
@@ -140,9 +161,21 @@ export function verifyAdminSessionToken(token: string): SessionPayload | null {
       return null;
     }
 
-    const payload = JSON.parse(fromBase64Url(payloadPart)) as SessionPayload;
-    if (payload.role !== "admin" || !payload.sub || !payload.jti) return null;
-    if (typeof payload.exp !== "number" || payload.exp < Math.floor(Date.now() / 1000)) {
+    const payload = JSON.parse(
+      fromBase64Url(payloadPart)
+    ) as RoleSessionPayload;
+    if (
+      !isValidUserRole(payload.role) ||
+      !payload.sub ||
+      !payload.jti ||
+      !payload.accountId
+    ) {
+      return null;
+    }
+    if (
+      typeof payload.exp !== "number" ||
+      payload.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
     if (getRevokedSet().has(payload.jti)) return null;
@@ -153,8 +186,8 @@ export function verifyAdminSessionToken(token: string): SessionPayload | null {
   }
 }
 
-export function revokeAdminSessionToken(token: string): void {
-  const payload = verifyAdminSessionToken(token);
+export function revokeSessionToken(token: string): void {
+  const payload = verifyRoleSessionToken(token);
   if (payload?.jti) {
     getRevokedSet().add(payload.jti);
   }
@@ -167,32 +200,78 @@ export function extractBearerToken(req: NextRequest): string | null {
   return token.length > 0 ? token : null;
 }
 
-export function requireAdminAuth(
-  req: NextRequest
+export function requireRoleAuth(
+  req: NextRequest,
+  allowedRoles: UserRole[]
 ):
-  | { ok: true; session: SessionPayload }
+  | { ok: true; session: RoleSessionPayload }
   | { ok: false; response: NextResponse } {
   const token = extractBearerToken(req);
   if (!token) {
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Authentication required. Please sign in to Himnts Admin." },
+        { error: "Authentication required. Please sign in to continue." },
         { status: 401 }
       ),
     };
   }
-  const session = verifyAdminSessionToken(token);
+  const session = verifyRoleSessionToken(token);
   if (!session) {
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Your admin session has expired. Please sign in again." },
+        { error: "Your session has expired. Please sign in again." },
         { status: 401 }
       ),
     };
   }
+  if (!allowedRoles.includes(session.role)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: `Access denied. This endpoint requires role: ${allowedRoles.join(" or ")}.`,
+        },
+        { status: 403 }
+      ),
+    };
+  }
   return { ok: true, session };
+}
+
+// Strict admin compatibility helpers used by existing /api/admin/** routes
+export function createAdminSessionToken(
+  email: string,
+  accountId = "acc-admin-primary",
+  name = "Himnts Admin"
+) {
+  return createRoleSessionToken({
+    id: accountId,
+    email,
+    name,
+    role: "admin",
+  });
+}
+
+export function verifyAdminSessionToken(
+  token: string
+): RoleSessionPayload | null {
+  const session = verifyRoleSessionToken(token);
+  if (!session || session.role !== "admin") return null;
+  return session;
+}
+
+export function revokeAdminSessionToken(token: string): void {
+  revokeSessionToken(token);
+}
+
+export function requireAdminAuth(
+  req: NextRequest
+):
+  | { ok: true; session: RoleSessionPayload }
+  | { ok: false; response: NextResponse } {
+  return requireRoleAuth(req, ["admin"]);
 }
 
 export function sanitizeSafeUrl(raw: string): string {

@@ -33,6 +33,7 @@ function createInitialSeed(): AdminDatabaseSchema {
   const now = new Date().toISOString();
   return {
     credential: null,
+    accounts: [],
     categories: [
       {
         id: "cat-birthday",
@@ -758,14 +759,48 @@ function createInitialSeed(): AdminDatabaseSchema {
   };
 }
 
+function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
+  const accounts = Array.isArray(db.accounts) ? [...db.accounts] : [];
+
+  // Seamlessly migrate any legacy single admin credential into accounts[]
+  if (db.credential && db.credential.email && db.credential.hash && db.credential.salt) {
+    const legacyEmail = db.credential.email.trim().toLowerCase();
+    const alreadyPresent = accounts.some(
+      (acc) => acc.email.toLowerCase() === legacyEmail && acc.role === "admin"
+    );
+    if (!alreadyPresent) {
+      accounts.unshift({
+        id: "acc-admin-primary",
+        email: legacyEmail,
+        name: "Himnts Admin",
+        role: "admin",
+        phone: "",
+        crewName: "",
+        isActive: true,
+        salt: db.credential.salt,
+        hash: db.credential.hash,
+        createdAt: db.credential.createdAt || new Date().toISOString(),
+        updatedAt: db.credential.createdAt || new Date().toISOString(),
+      });
+    }
+  }
+
+  return {
+    ...db,
+    credential: db.credential ?? null,
+    accounts,
+  };
+}
+
 export async function readAdminDb(): Promise<AdminDatabaseSchema> {
   const redis = getRedisClient();
   if (redis) {
     try {
       const stored = await redis.get<AdminDatabaseSchema>(REDIS_STORE_KEY);
       if (stored && Array.isArray(stored.categories)) {
-        globalThis.__himntsAdminDbCache = stored;
-        return stored;
+        const normalized = normalizeAdminDb(stored);
+        globalThis.__himntsAdminDbCache = normalized;
+        return normalized;
       }
       const seeded = createInitialSeed();
       await redis.set(REDIS_STORE_KEY, seeded);
@@ -787,9 +822,10 @@ export async function readAdminDb(): Promise<AdminDatabaseSchema> {
     const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
     const parsed = JSON.parse(raw) as AdminDatabaseSchema;
     if (parsed && Array.isArray(parsed.categories)) {
-      globalThis.__himntsAdminDbCache = parsed;
+      const normalized = normalizeAdminDb(parsed);
+      globalThis.__himntsAdminDbCache = normalized;
       globalThis.__himntsAdminDbMtimeMs = stat.mtimeMs;
-      return parsed;
+      return normalized;
     }
   } catch {
     if (globalThis.__himntsAdminDbCache) {

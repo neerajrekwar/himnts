@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import {
   Calculator,
   Check,
@@ -108,13 +107,16 @@ export function CouponsManager() {
     const code = simCode.trim().toUpperCase();
     const orderTotal = Math.max(0, Number(simAmount) || 0);
     const coupon = items.find((c) => c.code === code);
-    if (!code) return { valid: false, message: "Enter a promo code to test." };
-    if (!coupon) return { valid: false, message: `Code "${code}" not found.` };
+    if (!code) return { valid: false, message: "ENTER A PROMO CODE TO TEST." };
+    if (!coupon) return { valid: false, message: `CODE "${code}" NOT FOUND.` };
     if (!coupon.isActive) {
-      return { valid: false, message: `Coupon "${code}" is currently paused.` };
+      return { valid: false, message: `COUPON "${code}" IS CURRENTLY PAUSED.` };
     }
     if (coupon.usedCount >= coupon.usageLimit) {
-      return { valid: false, message: `Coupon "${code}" reached its usage limit.` };
+      return {
+        valid: false,
+        message: `COUPON "${code}" REACHED ITS USAGE LIMIT.`,
+      };
     }
     if (
       coupon.applicableCategory !== "All Categories" &&
@@ -123,13 +125,13 @@ export function CouponsManager() {
     ) {
       return {
         valid: false,
-        message: `Only valid for ${coupon.applicableCategory}.`,
+        message: `ONLY VALID FOR ${coupon.applicableCategory.toUpperCase()}.`,
       };
     }
     if (orderTotal < coupon.minOrderValue) {
       return {
         valid: false,
-        message: `Requires minimum cart of ${formatINR(coupon.minOrderValue)}.`,
+        message: `REQUIRES MINIMUM CART OF ${formatINR(coupon.minOrderValue)}.`,
       };
     }
 
@@ -143,7 +145,7 @@ export function CouponsManager() {
       valid: true,
       discount: finalDiscount,
       finalPayable: orderTotal - finalDiscount,
-      message: `Applies ${formatINR(finalDiscount)} off — Final payable ${formatINR(orderTotal - finalDiscount)}.`,
+      message: `APPLIES ${formatINR(finalDiscount)} OFF — FINAL PAYABLE ${formatINR(orderTotal - finalDiscount)}.`,
     };
   }, [items, simCode, simAmount, simCategory]);
 
@@ -231,36 +233,37 @@ export function CouponsManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111] pb-5">
         <div>
-          <p className="text-xs font-medium text-[#F3DE8A]">
-            Promotions Engine
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            [ADM.05 // PROMOTIONS ENGINE]
           </p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-            Coupons System
+          <h1 className="mt-1 text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
+            COUPONS SYSTEM
           </h1>
-          <p className="mt-1 text-sm text-[#B5B6CA]">
+          <p className="mt-1 text-sm text-zinc-600">
             Manage percentage and flat ₹ promo codes, category eligibility,
             redemption caps, and expiry dates.
           </p>
         </div>
-        <Button
-          className="h-10 rounded-xl bg-[#EB9486] px-4 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-          onPress={openCreate}
+        <button
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={openCreate}
         >
           <Plus className="h-4 w-4" />
-          <span>Create Coupon</span>
-        </Button>
+          <span>CREATE COUPON</span>
+        </button>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#FF4D00]" />
             {feedback}
           </span>
           <button
-            className="text-emerald-200 hover:text-white cursor-pointer"
+            className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
             onClick={() => setFeedback(null)}
           >
@@ -270,44 +273,42 @@ export function CouponsManager() {
       )}
 
       {/* Interactive Coupon Checkout Simulator */}
-      <section className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-[#F3DE8A]" />
-          <h2 className="text-sm font-semibold text-[#F9F8F8]">
-            Live Coupon Discount Simulator
-          </h2>
+      <section className="border border-[#111111] bg-white">
+        <div className="flex items-center gap-2 border-b border-[#111111] bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+          <Calculator className="h-4 w-4 text-[#FF4D00]" />
+          <h2>LIVE COUPON DISCOUNT SIMULATOR</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="block">
-            <span className="text-[11px] font-medium text-[#B5B6CA]">
-              Coupon Code
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#111111] border-b border-[#111111]">
+          <label className="block p-4">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              COUPON CODE
             </span>
             <input
-              className="mt-1 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 font-mono text-sm uppercase text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+              className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm font-bold uppercase text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
               type="text"
               value={simCode}
               onChange={(e) => setSimCode(e.target.value.toUpperCase())}
             />
           </label>
-          <label className="block">
-            <span className="text-[11px] font-medium text-[#B5B6CA]">
-              Cart Subtotal (₹)
+          <label className="block p-4">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              CART SUBTOTAL (₹)
             </span>
             <input
-              className="mt-1 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+              className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm font-bold text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
               min={0}
               type="number"
               value={simAmount}
               onChange={(e) => setSimAmount(e.target.value)}
             />
           </label>
-          <label className="block">
-            <span className="text-[11px] font-medium text-[#B5B6CA]">
-              Booking Category
+          <label className="block p-4">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              BOOKING CATEGORY
             </span>
             <select
-              className="mt-1 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+              className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-xs font-bold uppercase text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
               value={simCategory}
               onChange={(e) => setSimCategory(e.target.value)}
             >
@@ -321,22 +322,24 @@ export function CouponsManager() {
           </label>
         </div>
 
-        <p
-          className={`text-xs font-medium tabular-nums ${
-            simulation.valid ? "text-emerald-400" : "text-[#F3DE8A]"
-          }`}
-        >
-          {simulation.message}
-        </p>
+        <div className="bg-[#F9F9F8] px-5 py-3 font-mono text-xs font-bold uppercase tabular-nums">
+          <span
+            className={
+              simulation.valid ? "text-emerald-700" : "text-[#FF4D00]"
+            }
+          >
+            {simulation.message}
+          </span>
+        </div>
       </section>
 
       {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A4BA]" />
+      <div className="relative max-w-md border border-[#111111] bg-white">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
         <input
           aria-label="Search coupons"
-          className="h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#323347] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-          placeholder="Search promo code or category..."
+          className="h-11 w-full bg-white pl-10 pr-4 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:bg-[#F9F9F8] focus:outline-none"
+          placeholder="SEARCH PROMO CODE OR CATEGORY..."
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -344,35 +347,41 @@ export function CouponsManager() {
       </div>
 
       {/* Coupons Table */}
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
+      <div className="border border-[#111111] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#7E7F9A]/30 bg-[#1F202E] text-[11px] font-semibold uppercase tracking-wider text-[#B5B6CA]">
-                <th className="px-5 py-3.5">Code &amp; Rule</th>
-                <th className="px-4 py-3.5">Discount</th>
-                <th className="px-4 py-3.5">Scope &amp; Min Order</th>
-                <th className="px-4 py-3.5">Redemptions</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+              <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  CODE &amp; RULE
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">DISCOUNT</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  SCOPE &amp; MIN ORDER
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  REDEMPTIONS
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">STATUS</th>
+                <th className="px-4 py-3.5 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#7E7F9A]/25">
+            <tbody className="divide-y divide-[#111111]">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4" colSpan={6}>
-                      <div className="h-4 w-full rounded bg-[#323347]" />
+                    <td className="px-4 py-4" colSpan={6}>
+                      <div className="h-4 w-full bg-zinc-200" />
                     </td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    className="px-5 py-10 text-center text-sm text-[#B5B6CA]"
+                    className="px-5 py-10 text-center font-mono text-xs uppercase text-zinc-500"
                     colSpan={6}
                   >
-                    No coupons found.
+                    NO COUPONS FOUND.
                   </td>
                 </tr>
               ) : (
@@ -384,63 +393,66 @@ export function CouponsManager() {
                   return (
                     <tr
                       key={cpn.id}
-                      className="transition-colors hover:bg-[#1F202E]"
+                      className="hover:bg-[#F9F9F8] transition-colors"
                     >
-                      <td className="px-5 py-3.5">
-                        <p className="font-mono text-sm font-bold text-[#F3DE8A] tracking-wide">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8]">
+                        <p className="font-mono text-sm font-black text-[#FF4D00] tracking-wider">
                           {cpn.code}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#B5B6CA] max-w-xs truncate">
+                        <p className="mt-0.5 text-xs text-zinc-600 max-w-xs truncate">
                           {cpn.description}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 font-mono whitespace-nowrap tabular-nums">
-                        <p className="font-semibold text-[#F9F8F8]">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] font-mono whitespace-nowrap tabular-nums">
+                        <p className="font-bold text-[#111111]">
                           {cpn.discountType === "percentage"
                             ? `${cpn.discountValue}% OFF`
                             : `${formatINR(cpn.discountValue)} FLAT`}
                         </p>
                         {cpn.discountType === "percentage" && (
-                          <p className="text-[11px] text-[#A3A4BA]">
-                            Up to {formatINR(cpn.maxDiscount)}
+                          <p className="text-[11px] text-zinc-500">
+                            UP TO {formatINR(cpn.maxDiscount)}
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <p className="text-[#DFDFE8]">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] text-xs">
+                        <p className="font-bold uppercase text-[#111111]">
                           {cpn.applicableCategory}
                         </p>
-                        <p className="font-mono text-[11px] text-[#A3A4BA] tabular-nums">
-                          Min {formatINR(cpn.minOrderValue)} · Exp {cpn.expiresAt}
+                        <p className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                          MIN {formatINR(cpn.minOrderValue)} · EXP{" "}
+                          {cpn.expiresAt}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <p className="font-mono text-xs text-[#F9F8F8] tabular-nums">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
+                        <p className="font-mono text-xs font-bold text-[#111111] tabular-nums">
                           {cpn.usedCount} / {cpn.usageLimit}
                         </p>
-                        <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-[#272838]">
+                        <div className="mt-1 h-2 w-24 border border-[#111111] bg-[#F9F9F8]">
                           <div
-                            className="h-full rounded-full bg-[#F3DE8A]"
+                            className="h-full bg-[#FF4D00]"
                             style={{ width: `${pctUsed}%` }}
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
                         <button
-                          className={`text-xs font-semibold cursor-pointer hover:underline ${
-                            cpn.isActive ? "text-emerald-400" : "text-[#A3A4BA]"
+                          className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                            cpn.isActive
+                              ? "bg-[#111111] text-white hover:bg-[#FF4D00]"
+                              : "bg-zinc-200 text-zinc-700 hover:bg-[#111111] hover:text-white"
                           }`}
                           type="button"
                           onClick={() => void toggleActive(cpn)}
                         >
-                          {cpn.isActive ? "Active" : "Paused"}
+                          {cpn.isActive ? "ACTIVE" : "PAUSED"}
                         </button>
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
                           <button
                             aria-label={`Edit ${cpn.code}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#F3DE8A] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                             type="button"
                             onClick={() => openEdit(cpn)}
                           >
@@ -448,7 +460,7 @@ export function CouponsManager() {
                           </button>
                           <button
                             aria-label={`Delete ${cpn.code}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:border-[#EB9486] hover:text-[#EB9486] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
                             type="button"
                             onClick={() => setDeleteTarget(cpn)}
                           >
@@ -469,17 +481,17 @@ export function CouponsManager() {
       {modalOpen && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
           role="dialog"
         >
-          <div className="my-auto w-full max-w-lg rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
-              <h2 className="font-display text-xl font-semibold">
-                {form.id ? `Edit Coupon ${form.code}` : "Create Promo Coupon"}
+          <div className="my-auto w-full max-w-lg border-2 border-[#111111] bg-white text-[#111111]">
+            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
+                {form.id ? `EDIT COUPON ${form.code}` : "CREATE PROMO COUPON"}
               </h2>
               <button
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setModalOpen(false)}
               >
@@ -490,11 +502,11 @@ export function CouponsManager() {
             <form className="p-6 space-y-4" onSubmit={handleSave}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Coupon Code *
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    COUPON CODE *
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm uppercase text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm font-bold uppercase text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="HALDI500"
                     required
                     type="text"
@@ -502,18 +514,20 @@ export function CouponsManager() {
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""),
+                        code: e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9_-]/g, ""),
                       }))
                     }
                   />
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Discount Type
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    DISCOUNT TYPE
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.discountType}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -528,13 +542,13 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
                     {form.discountType === "percentage"
-                      ? "Discount % (1–90)"
-                      : "Flat Discount (₹)"}
+                      ? "DISCOUNT % (1–90)"
+                      : "FLAT DISCOUNT (₹)"}
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={1}
                     required
                     type="number"
@@ -549,11 +563,11 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Min Order Value (₹)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    MIN ORDER VALUE (₹)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={0}
                     type="number"
                     value={form.minOrderValue}
@@ -567,11 +581,11 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Max Discount Cap (₹)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    MAX DISCOUNT CAP (₹)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums disabled:opacity-50"
                     disabled={form.discountType === "flat"}
                     min={1}
                     type="number"
@@ -590,11 +604,11 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Usage Limit
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    USAGE LIMIT
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={1}
                     type="number"
                     value={form.usageLimit}
@@ -605,11 +619,11 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Applicable Category
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    APPLICABLE CATEGORY
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.applicableCategory}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -628,11 +642,11 @@ export function CouponsManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Expiry Date
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    EXPIRY DATE
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#F9F8F8] [color-scheme:dark] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     type="date"
                     value={form.expiresAt}
                     onChange={(e) =>
@@ -643,11 +657,11 @@ export function CouponsManager() {
               </div>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Internal / Checkout Description
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  INTERNAL / CHECKOUT DESCRIPTION
                 </span>
                 <input
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   placeholder="e.g., Flat ₹500 off Wedding Haldi & Mehendi packages"
                   type="text"
                   value={form.description}
@@ -657,39 +671,43 @@ export function CouponsManager() {
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 text-xs text-[#DFDFE8] cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-mono text-xs uppercase text-[#111111] cursor-pointer">
                 <input
                   checked={form.isActive}
-                  className="h-4 w-4 accent-[#F3DE8A]"
+                  className="h-4 w-4 accent-[#FF4D00]"
                   type="checkbox"
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, isActive: e.target.checked }))
                   }
                 />
-                <span>Coupon is active and redeemable</span>
+                <span>COUPON IS ACTIVE AND REDEEMABLE</span>
               </label>
 
               {error && (
-                <p className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3.5 py-2 text-xs text-[#F5B7AD]">
+                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                   {error}
                 </p>
               )}
 
-              <div className="flex justify-end gap-3 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="flex justify-end gap-3 border-t border-[#111111] pt-4">
                 <button
-                  className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
+                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
                   type="button"
                   onClick={() => setModalOpen(false)}
                 >
-                  Cancel
+                  CANCEL
                 </button>
-                <Button
-                  className="h-10 rounded-xl bg-[#EB9486] px-5 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                  isDisabled={saving}
+                <button
+                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] disabled:opacity-50 cursor-pointer"
+                  disabled={saving}
                   type="submit"
                 >
-                  {saving ? "Saving..." : form.id ? "Update Coupon" : "Create Coupon"}
-                </Button>
+                  {saving
+                    ? "SAVING..."
+                    : form.id
+                      ? "UPDATE COUPON"
+                      : "CREATE COUPON"}
+                </button>
               </div>
             </form>
           </div>
@@ -700,32 +718,34 @@ export function CouponsManager() {
       {deleteTarget && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[#F9F8F8]">
-              Delete Coupon {deleteTarget.code}?
-            </h2>
-            <p className="text-sm text-[#B5B6CA]">
-              Customers will no longer be able to apply this discount code at
-              checkout.
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                className="h-9 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="h-9 rounded-xl bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] cursor-pointer"
-                type="button"
-                onClick={() => void handleDelete(deleteTarget)}
-              >
-                Delete
-              </button>
+          <div className="w-full max-w-md border-2 border-[#111111] bg-white">
+            <div className="bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+              DELETE COUPON {deleteTarget.code}
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-zinc-700">
+                Customers will no longer be able to apply this discount code at
+                checkout.
+              </p>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  className="h-10 border border-[#111111] bg-white px-4 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  CANCEL
+                </button>
+                <button
+                  className="h-10 bg-[#FF4D00] px-4 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] cursor-pointer"
+                  type="button"
+                  onClick={() => void handleDelete(deleteTarget)}
+                >
+                  DELETE
+                </button>
+              </div>
             </div>
           </div>
         </div>

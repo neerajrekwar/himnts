@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import {
   Check,
   Pencil,
@@ -210,35 +209,38 @@ export function PackagesManager() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111] pb-5">
         <div>
-          <p className="text-xs font-medium text-[#F3DE8A]">Catalog CRUD</p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-            Decoration Packages
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            [ADM.02 // CATALOG CRUD]
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
+            DECORATION PACKAGES
           </h1>
-          <p className="mt-1 text-sm text-[#B5B6CA]">
+          <p className="mt-1 text-sm text-zinc-600">
             Create, price, update, and publish celebration packages across all
             Himnts categories.
           </p>
         </div>
-        <Button
-          className="h-10 rounded-xl bg-[#EB9486] px-4 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-          onPress={openCreate}
+        <button
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={openCreate}
         >
           <Plus className="h-4 w-4" />
-          <span>Add Package</span>
-        </Button>
+          <span>ADD PACKAGE</span>
+        </button>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#FF4D00]" />
             {feedback}
           </span>
           <button
             aria-label="Dismiss message"
-            className="text-emerald-200 hover:text-white cursor-pointer"
+            className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
             onClick={() => setFeedback(null)}
           >
@@ -248,13 +250,13 @@ export function PackagesManager() {
       )}
 
       {/* Filters Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A4BA]" />
+      <div className="grid grid-cols-1 md:grid-cols-12 border border-[#111111] bg-white divide-y md:divide-y-0 md:divide-x divide-[#111111]">
+        <div className="relative md:col-span-5">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             aria-label="Search packages"
-            className="h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#323347] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-            placeholder="Search by package title, slug, or category..."
+            className="h-11 w-full bg-white pl-10 pr-4 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:bg-[#F9F9F8] focus:outline-none"
+            placeholder="SEARCH PACKAGE TITLE, SLUG, OR CATEGORY..."
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -263,11 +265,11 @@ export function PackagesManager() {
 
         <select
           aria-label="Filter by category"
-          className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#323347] px-3.5 text-xs font-medium text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+          className="h-11 md:col-span-3 bg-white px-3.5 font-mono text-xs font-bold uppercase text-[#111111] focus:bg-[#F9F9F8] focus:outline-none cursor-pointer"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
-          <option value="all">All Categories ({items.length})</option>
+          <option value="all">ALL CATEGORIES ({items.length})</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>
               {cat.name}
@@ -275,14 +277,14 @@ export function PackagesManager() {
           ))}
         </select>
 
-        <div className="flex items-center gap-1 rounded-xl border border-[#7E7F9A]/30 bg-[#323347] p-1">
+        <div className="md:col-span-4 flex items-stretch divide-x divide-[#111111]">
           {(["All", "Active", "Draft", "Archived"] as const).map((status) => (
             <button
               key={status}
-              className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 h-11 px-2 font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
                 statusFilter === status
-                  ? "bg-[#7E7F9A]/25 text-[#F9F8F8]"
-                  : "text-[#B5B6CA] hover:text-[#F9F8F8]"
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
               }`}
               type="button"
               onClick={() => setStatusFilter(status)}
@@ -294,41 +296,45 @@ export function PackagesManager() {
       </div>
 
       {/* Packages Data Grid */}
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
+      <div className="border border-[#111111] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#7E7F9A]/30 bg-[#1F202E] text-[11px] font-semibold uppercase tracking-wider text-[#B5B6CA]">
-                <th className="px-5 py-3.5">Package</th>
-                <th className="px-4 py-3.5">Category</th>
-                <th className="px-4 py-3.5 text-right">Price / MRP</th>
-                <th className="px-4 py-3.5">Setup &amp; SLA</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+              <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3.5 border-r border-zinc-800">PACKAGE</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">CATEGORY</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800 text-right">
+                  PRICE / MRP
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  SETUP &amp; SLA
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">STATUS</th>
+                <th className="px-4 py-3.5 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#7E7F9A]/25">
+            <tbody className="divide-y divide-[#111111]">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4" colSpan={6}>
-                      <div className="h-4 w-full rounded bg-[#323347]" />
+                    <td className="px-4 py-4" colSpan={6}>
+                      <div className="h-4 w-full bg-zinc-200" />
                     </td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    className="px-5 py-12 text-center text-sm text-[#B5B6CA]"
+                    className="px-5 py-12 text-center font-mono text-xs uppercase text-zinc-500"
                     colSpan={6}
                   >
-                    No packages match your filters.{" "}
+                    NO PACKAGES MATCH YOUR FILTERS.{" "}
                     <button
-                      className="text-[#F3DE8A] underline cursor-pointer"
+                      className="font-bold text-[#FF4D00] underline cursor-pointer"
                       type="button"
                       onClick={openCreate}
                     >
-                      Create your first package
+                      CREATE FIRST PACKAGE
                     </button>
                   </td>
                 </tr>
@@ -341,54 +347,57 @@ export function PackagesManager() {
                   return (
                     <tr
                       key={pkg.id}
-                      className="transition-colors hover:bg-[#1F202E]"
+                      className="hover:bg-[#F9F9F8] transition-colors"
                     >
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8]">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#F9F8F8]">
+                          <span className="font-bold uppercase tracking-tight text-[#111111]">
                             {pkg.title}
                           </span>
                           {pkg.isFeatured && (
                             <Star
                               aria-label="Featured package"
-                              className="h-3.5 w-3.5 fill-[#F3DE8A] text-[#F3DE8A] shrink-0"
+                              className="h-3.5 w-3.5 fill-[#FF4D00] text-[#FF4D00] shrink-0"
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 font-mono text-[11px] text-[#A3A4BA]">
-                          /packages/{pkg.slug} · {pkg.highlights.length} inclusions
+                        <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                          /packages/{pkg.slug} · {pkg.highlights.length}{" "}
+                          INCLUSIONS
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[#DFDFE8]">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] font-mono text-xs uppercase text-zinc-700">
                         {pkg.categoryName}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">
-                        <p className="font-semibold text-[#F9F8F8]">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] text-right font-mono tabular-nums whitespace-nowrap">
+                        <p className="font-bold text-[#111111]">
                           {formatINR(pkg.price)}
                         </p>
-                        <p className="text-[11px] text-[#A3A4BA]">
-                          <span className="line-through">{formatINR(pkg.mrp)}</span>
+                        <p className="text-[11px] text-zinc-500">
+                          <span className="line-through">
+                            {formatINR(pkg.mrp)}
+                          </span>
                           {discountPct > 0 && (
-                            <span className="ml-1.5 text-[#F3DE8A]">
+                            <span className="ml-1.5 font-bold text-[#FF4D00]">
                               -{discountPct}%
                             </span>
                           )}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-xs">
-                        <p className="text-[#DFDFE8]">{pkg.duration}</p>
-                        <p className="text-[11px] text-[#A3A4BA]">
-                          {pkg.sameDayEligible ? "Same-day ready" : "24h advance"}
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap font-mono text-xs">
+                        <p className="text-[#111111] font-bold">{pkg.duration}</p>
+                        <p className="text-[10px] uppercase text-zinc-500">
+                          {pkg.sameDayEligible ? "SAME-DAY READY" : "24H ADVANCE"}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
                         <button
-                          className={`text-xs font-semibold cursor-pointer hover:underline ${
+                          className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer ${
                             pkg.status === "Active"
-                              ? "text-emerald-400"
+                              ? "bg-[#111111] text-white hover:bg-[#FF4D00]"
                               : pkg.status === "Draft"
-                                ? "text-[#F3DE8A]"
-                                : "text-[#A3A4BA]"
+                                ? "border border-[#FF4D00] text-[#FF4D00] hover:bg-[#FF4D00] hover:text-white"
+                                : "bg-zinc-200 text-zinc-700"
                           }`}
                           title="Click to toggle Active / Draft"
                           type="button"
@@ -397,11 +406,11 @@ export function PackagesManager() {
                           {pkg.status}
                         </button>
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
                           <button
                             aria-label={`Edit ${pkg.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#F3DE8A] hover:text-[#F9F8F8] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                             type="button"
                             onClick={() => openEdit(pkg)}
                           >
@@ -409,7 +418,7 @@ export function PackagesManager() {
                           </button>
                           <button
                             aria-label={`Delete ${pkg.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:border-[#EB9486] hover:text-[#EB9486] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
                             type="button"
                             onClick={() => setDeleteTarget(pkg)}
                           >
@@ -430,17 +439,17 @@ export function PackagesManager() {
       {drawerOpen && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
           role="dialog"
         >
-          <div className="my-auto w-full max-w-2xl rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
-              <h2 className="font-display text-xl font-semibold">
-                {form.id ? "Edit Decoration Package" : "Create New Package"}
+          <div className="my-auto w-full max-w-2xl border-2 border-[#111111] bg-white text-[#111111]">
+            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
+                {form.id ? "EDIT DECORATION PACKAGE" : "CREATE NEW PACKAGE"}
               </h2>
               <button
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setDrawerOpen(false)}
               >
@@ -454,11 +463,11 @@ export function PackagesManager() {
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block sm:col-span-2">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Package Title *
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    PACKAGE TITLE *
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="e.g., Royal Marigold Haldi Backdrop"
                     required
                     type="text"
@@ -470,11 +479,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Category *
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    CATEGORY *
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.categoryId}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, categoryId: e.target.value }))
@@ -489,11 +498,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Status
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    STATUS
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.status}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -509,11 +518,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Selling Price (₹) *
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    SELLING PRICE (₹) *
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={99}
                     required
                     type="number"
@@ -525,11 +534,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Strike-through MRP (₹)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    STRIKE-THROUGH MRP (₹)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={99}
                     required
                     type="number"
@@ -541,11 +550,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Setup Duration
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    SETUP DURATION
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="e.g., 60–75 mins"
                     type="text"
                     value={form.duration}
@@ -556,11 +565,11 @@ export function PackagesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Space Required
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    SPACE REQUIRED
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="e.g., 8ft x 8ft wall"
                     type="text"
                     value={form.spaceRequired}
@@ -575,11 +584,11 @@ export function PackagesManager() {
               </div>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  What&apos;s Included (one item per line)
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  WHAT&apos;S INCLUDED (ONE ITEM PER LINE)
                 </span>
                 <textarea
-                  className="mt-1.5 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   rows={4}
                   value={form.highlightsText}
                   onChange={(e) =>
@@ -592,11 +601,11 @@ export function PackagesManager() {
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Short Description
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  SHORT DESCRIPTION
                 </span>
                 <textarea
-                  className="mt-1.5 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   placeholder="Describe the vibe, ideal room setting, and styling materials..."
                   rows={2}
                   value={form.description}
@@ -606,11 +615,11 @@ export function PackagesManager() {
                 />
               </label>
 
-              <div className="flex flex-wrap items-center gap-6 pt-1 text-xs text-[#DFDFE8]">
+              <div className="flex flex-wrap items-center gap-6 pt-1 font-mono text-xs uppercase text-[#111111]">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.isFeatured}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -619,13 +628,13 @@ export function PackagesManager() {
                       }))
                     }
                   />
-                  <span>Feature on Home Trending Grid</span>
+                  <span>FEATURE ON HOME GRID</span>
                 </label>
 
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.sameDayEligible}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -634,35 +643,35 @@ export function PackagesManager() {
                       }))
                     }
                   />
-                  <span>Eligible for 90-Min Same-Day Express</span>
+                  <span>90-MIN EXPRESS ELIGIBLE</span>
                 </label>
               </div>
 
               {error && (
-                <p className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3.5 py-2 text-xs text-[#F5B7AD]">
+                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                   {error}
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-3 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-[#111111] pt-4">
                 <button
-                  className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] hover:text-[#F9F8F8] cursor-pointer"
+                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                 >
-                  Cancel
+                  CANCEL
                 </button>
-                <Button
-                  className="h-10 rounded-xl bg-[#EB9486] px-5 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                  isDisabled={saving}
+                <button
+                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] transition-colors disabled:opacity-50 cursor-pointer"
+                  disabled={saving}
                   type="submit"
                 >
                   {saving
-                    ? "Saving..."
+                    ? "SAVING..."
                     : form.id
-                      ? "Save Package Changes"
-                      : "Create Package"}
-                </Button>
+                      ? "SAVE CHANGES"
+                      : "CREATE PACKAGE"}
+                </button>
               </div>
             </form>
           </div>
@@ -673,33 +682,37 @@ export function PackagesManager() {
       {deleteTarget && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[#F9F8F8]">
-              Delete Package?
-            </h2>
-            <p className="text-sm text-[#B5B6CA]">
-              Are you sure you want to permanently delete{" "}
-              <strong className="text-[#F9F8F8]">{deleteTarget.title}</strong>?
-              This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                className="h-9 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="h-9 rounded-xl bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] cursor-pointer"
-                type="button"
-                onClick={() => void handleDelete(deleteTarget)}
-              >
-                Delete Permanently
-              </button>
+          <div className="w-full max-w-md border-2 border-[#111111] bg-white">
+            <div className="bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+              CONFIRM PERMANENT DELETION
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-zinc-700">
+                Permanently delete{" "}
+                <strong className="uppercase text-[#111111]">
+                  {deleteTarget.title}
+                </strong>
+                ? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  className="h-10 border border-[#111111] bg-white px-4 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  CANCEL
+                </button>
+                <button
+                  className="h-10 bg-[#FF4D00] px-4 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] cursor-pointer"
+                  type="button"
+                  onClick={() => void handleDelete(deleteTarget)}
+                >
+                  DELETE PERMANENTLY
+                </button>
+              </div>
             </div>
           </div>
         </div>

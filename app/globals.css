@@ -6,12 +6,11 @@
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), Georgia, serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
-  --color-himnts-canvas: #272838;
-  --color-himnts-surface: #323347;
-  --color-himnts-slate: #7e7f9a;
-  --color-himnts-coral: #eb9486;
-  --color-himnts-gold: #f3de8a;
-  --color-himnts-ivory: #f9f8f8;
+  --color-himnts-canvas: #f9f9f8;
+  --color-himnts-surface: #ffffff;
+  --color-himnts-ink: #111111;
+  --color-himnts-rule: #d4d4d8;
+  --color-himnts-signal: #ff4d00;
 }
 
 @layer base {

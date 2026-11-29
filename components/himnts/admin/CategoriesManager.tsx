@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import { Check, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 import { formatINR } from "@/data/himnts-catalog";
@@ -225,37 +224,38 @@ export function CategoriesManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111] pb-5">
         <div>
-          <p className="text-xs font-medium text-[#F3DE8A]">
-            Occasion Taxonomy CRUD
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            [ADM.03 // OCCASION TAXONOMY CRUD]
           </p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-            Celebration Categories
+          <h1 className="mt-1 text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#111111]">
+            CELEBRATION CATEGORIES
           </h1>
-          <p className="mt-1 text-sm text-[#B5B6CA]">
+          <p className="mt-1 text-sm text-zinc-600">
             Organize Wedding (Haldi, Mehendi, Sangeet), Corporate (Inauguration,
             Office Achievements), Personal (Baby Shower, Birthdays), and Custom
             categories.
           </p>
         </div>
-        <Button
-          className="h-10 rounded-xl bg-[#EB9486] px-4 text-sm font-semibold text-[#272838] hover:bg-[#F2A79B] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-          onPress={() => openCreate()}
+        <button
+          className="h-11 bg-[#FF4D00] px-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+          type="button"
+          onClick={() => openCreate()}
         >
           <Plus className="h-4 w-4" />
-          <span>New Category</span>
-        </Button>
+          <span>NEW CATEGORY</span>
+        </button>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="flex items-center justify-between border border-[#111111] bg-white px-4 py-3 font-mono text-xs font-bold uppercase text-[#111111]">
           <span className="inline-flex items-center gap-2">
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#FF4D00]" />
             {feedback}
           </span>
           <button
-            className="text-emerald-200 hover:text-white cursor-pointer"
+            className="text-zinc-500 hover:text-[#111111] cursor-pointer"
             type="button"
             onClick={() => setFeedback(null)}
           >
@@ -265,27 +265,27 @@ export function CategoriesManager() {
       )}
 
       {/* Search + Group Segmented Filter */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A4BA]" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#111111] bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#111111]">
+        <div className="relative lg:col-span-5">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             aria-label="Search categories"
-            className="h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#323347] pl-10 pr-4 text-sm text-[#F9F8F8] placeholder:text-[#7E7F9A] focus:border-[#F3DE8A] focus:outline-none"
-            placeholder="Search Haldi, Mehendi, Inauguration, Baby Shower, Office..."
+            className="h-11 w-full bg-white pl-10 pr-4 font-mono text-xs text-[#111111] placeholder:text-zinc-400 focus:bg-[#F9F9F8] focus:outline-none"
+            placeholder="SEARCH HALDI, MEHENDI, INAUGURATION, BABY SHOWER..."
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl border border-[#7E7F9A]/30 bg-[#323347] p-1">
+        <div className="lg:col-span-7 flex items-stretch overflow-x-auto divide-x divide-[#111111]">
           {(["All", ...CATEGORY_GROUPS] as const).map((group) => (
             <button
               key={group}
-              className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`flex-1 h-11 px-3 font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
                 groupFilter === group
-                  ? "bg-[#7E7F9A]/25 text-[#F9F8F8]"
-                  : "text-[#B5B6CA] hover:text-[#F9F8F8]"
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#111111] hover:bg-[#F9F9F8]"
               }`}
               type="button"
               onClick={() => setGroupFilter(group)}
@@ -297,76 +297,88 @@ export function CategoriesManager() {
       </div>
 
       {/* Categories Table */}
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] overflow-hidden">
+      <div className="border border-[#111111] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#7E7F9A]/30 bg-[#1F202E] text-[11px] font-semibold uppercase tracking-wider text-[#B5B6CA]">
-                <th className="px-5 py-3.5">Order</th>
-                <th className="px-4 py-3.5">Category &amp; Description</th>
-                <th className="px-4 py-3.5">Parent Group</th>
-                <th className="px-4 py-3.5 text-right">Starting Price</th>
-                <th className="px-4 py-3.5">Visibility</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+              <tr className="border-b border-[#111111] bg-[#111111] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-4 py-3.5 border-r border-zinc-800">ORDER</th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  CATEGORY &amp; DESCRIPTION
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  PARENT GROUP
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800 text-right">
+                  STARTING PRICE
+                </th>
+                <th className="px-4 py-3.5 border-r border-zinc-800">
+                  VISIBILITY
+                </th>
+                <th className="px-4 py-3.5 text-right">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#7E7F9A]/25">
+            <tbody className="divide-y divide-[#111111]">
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4" colSpan={6}>
-                      <div className="h-4 w-full rounded bg-[#323347]" />
+                    <td className="px-4 py-4" colSpan={6}>
+                      <div className="h-4 w-full bg-zinc-200" />
                     </td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    className="px-5 py-12 text-center text-sm text-[#B5B6CA]"
+                    className="px-5 py-12 text-center font-mono text-xs uppercase text-zinc-500"
                     colSpan={6}
                   >
-                    No categories match that search.
+                    NO CATEGORIES MATCH THAT SEARCH.
                   </td>
                 </tr>
               ) : (
                 filtered.map((cat) => (
                   <tr
                     key={cat.id}
-                    className="transition-colors hover:bg-[#1F202E]"
+                    className="hover:bg-[#F9F9F8] transition-colors"
                   >
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#A3A4BA] tabular-nums">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] font-mono text-xs font-bold text-zinc-500 tabular-nums">
                       #{String(cat.displayOrder).padStart(2, "0")}
                     </td>
-                    <td className="px-4 py-3.5 max-w-md">
-                      <p className="font-semibold text-[#F9F8F8]">{cat.name}</p>
-                      <p className="mt-0.5 text-xs text-[#B5B6CA] line-clamp-1">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] max-w-md">
+                      <p className="font-bold uppercase tracking-tight text-[#111111]">
+                        {cat.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-600 line-clamp-1">
                         {cat.description || `/${cat.slug}`}
                       </p>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className="text-xs font-medium text-[#F3DE8A]">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
+                      <span className="border border-[#111111] bg-[#F9F9F8] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
                         {cat.group}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-[#F9F8F8] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] text-right font-mono text-sm font-bold text-[#111111] tabular-nums whitespace-nowrap">
                       {formatINR(cat.startingPrice)}
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3.5 border-r border-[#D4D4D8] whitespace-nowrap">
                       <button
-                        className={`text-xs font-semibold cursor-pointer hover:underline ${
-                          cat.isActive ? "text-emerald-400" : "text-[#A3A4BA]"
+                        className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                          cat.isActive
+                            ? "bg-[#111111] text-white hover:bg-[#FF4D00]"
+                            : "bg-zinc-200 text-zinc-700 hover:bg-[#111111] hover:text-white"
                         }`}
                         type="button"
                         onClick={() => void handleToggleActive(cat)}
                       >
-                        {cat.isActive ? "Visible" : "Hidden"}
+                        {cat.isActive ? "VISIBLE" : "HIDDEN"}
                       </button>
                     </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex border border-[#111111] divide-x divide-[#111111]">
                         <button
                           aria-label={`Edit ${cat.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#DFDFE8] hover:border-[#F3DE8A] hover:text-[#F9F8F8] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => openEdit(cat)}
                         >
@@ -374,7 +386,7 @@ export function CategoriesManager() {
                         </button>
                         <button
                           aria-label={`Delete ${cat.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:border-[#EB9486] hover:text-[#EB9486] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center bg-white text-[#111111] hover:bg-[#FF4D00] hover:text-white cursor-pointer"
                           type="button"
                           onClick={() => setDeleteTarget(cat)}
                         >
@@ -391,19 +403,19 @@ export function CategoriesManager() {
       </div>
 
       {/* Quick Category Templates */}
-      <div className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-5 space-y-3">
-        <p className="text-xs font-semibold text-[#DFDFE8]">
-          Quick-Start Event Category Templates
-        </p>
-        <div className="flex flex-wrap gap-2">
+      <div className="border border-[#111111] bg-white">
+        <div className="border-b border-[#111111] bg-[#F9F9F8] px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+          QUICK-START EVENT CATEGORY TEMPLATES
+        </div>
+        <div className="p-5 flex flex-wrap gap-2">
           {QUICK_PRESETS.map((preset) => (
             <button
               key={preset.name}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#7E7F9A]/30 bg-[#272838] px-3 text-xs text-[#DFDFE8] hover:border-[#F3DE8A] hover:text-[#F9F8F8] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 border border-[#111111] bg-white px-3 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
               type="button"
               onClick={() => openCreate(preset)}
             >
-              <Plus className="h-3 w-3 text-[#F3DE8A]" />
+              <Plus className="h-3.5 w-3.5 text-[#FF4D00]" />
               <span>{preset.name}</span>
             </button>
           ))}
@@ -414,17 +426,17 @@ export function CategoriesManager() {
       {modalOpen && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto"
           role="dialog"
         >
-          <div className="my-auto w-full max-w-lg rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] text-[#F9F8F8] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#7E7F9A]/30 bg-[#1F202E] px-6 py-4">
-              <h2 className="font-display text-xl font-semibold">
-                {form.id ? "Edit Category" : "Create Celebration Category"}
+          <div className="my-auto w-full max-w-lg border-2 border-[#111111] bg-white text-[#111111]">
+            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] text-white px-6 py-4">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
+                {form.id ? "EDIT CATEGORY" : "CREATE CELEBRATION CATEGORY"}
               </h2>
               <button
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#272838] text-[#B5B6CA] hover:text-[#F9F8F8] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center border border-zinc-700 text-white hover:bg-[#FF4D00] hover:border-[#FF4D00] cursor-pointer"
                 type="button"
                 onClick={() => setModalOpen(false)}
               >
@@ -434,11 +446,11 @@ export function CategoriesManager() {
 
             <form className="p-6 space-y-4" onSubmit={handleSave}>
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Category Name *
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  CATEGORY NAME *
                 </span>
                 <input
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   placeholder="e.g., Haldi Ceremony, Inauguration, Office Achievement"
                   required
                   type="text"
@@ -451,11 +463,11 @@ export function CategoriesManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Parent Group *
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    PARENT GROUP *
                   </span>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     value={form.group}
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -473,11 +485,11 @@ export function CategoriesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    URL Slug (auto if blank)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    URL SLUG (AUTO IF BLANK)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-xs text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-xs text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                     placeholder="wedding-haldi-decor"
                     type="text"
                     value={form.slug}
@@ -488,11 +500,11 @@ export function CategoriesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Starting Price (₹)
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    STARTING PRICE (₹)
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={0}
                     type="number"
                     value={form.startingPrice}
@@ -506,11 +518,11 @@ export function CategoriesManager() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#DFDFE8]">
-                    Display Order
+                  <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                    DISPLAY ORDER
                   </span>
                   <input
-                    className="mt-1.5 h-10 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-3.5 font-mono text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none tabular-nums"
+                    className="mt-1 h-10 w-full border border-[#111111] bg-[#F9F9F8] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none tabular-nums"
                     min={1}
                     type="number"
                     value={form.displayOrder}
@@ -525,11 +537,11 @@ export function CategoriesManager() {
               </div>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#DFDFE8]">
-                  Description
+                <span className="font-mono text-[11px] font-bold uppercase text-[#111111]">
+                  DESCRIPTION
                 </span>
                 <textarea
-                  className="mt-1.5 w-full rounded-xl border border-[#7E7F9A]/30 bg-[#272838] p-3 text-sm text-[#F9F8F8] focus:border-[#F3DE8A] focus:outline-none"
+                  className="mt-1 w-full border border-[#111111] bg-[#F9F9F8] p-3 text-sm text-[#111111] focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   rows={3}
                   value={form.description}
                   onChange={(e) =>
@@ -538,22 +550,22 @@ export function CategoriesManager() {
                 />
               </label>
 
-              <div className="flex items-center gap-6 text-xs text-[#DFDFE8]">
+              <div className="flex flex-wrap items-center gap-6 font-mono text-xs uppercase text-[#111111]">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.isActive}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, isActive: e.target.checked }))
                     }
                   />
-                  <span>Active on storefront</span>
+                  <span>ACTIVE ON STOREFRONT</span>
                 </label>
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     checked={form.isFeatured}
-                    className="h-4 w-4 accent-[#F3DE8A]"
+                    className="h-4 w-4 accent-[#FF4D00]"
                     type="checkbox"
                     onChange={(e) =>
                       setForm((prev) => ({
@@ -562,31 +574,35 @@ export function CategoriesManager() {
                       }))
                     }
                   />
-                  <span>Highlight in Occasions Bento</span>
+                  <span>FEATURED OCCASION</span>
                 </label>
               </div>
 
               {error && (
-                <p className="rounded-xl border border-[#EB9486]/40 bg-[#EB9486]/10 px-3.5 py-2 text-xs text-[#F5B7AD]">
+                <p className="border border-[#FF4D00] bg-[#FF4D00]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#FF4D00]">
                   {error}
                 </p>
               )}
 
-              <div className="flex justify-end gap-3 border-t border-[#7E7F9A]/30 pt-4">
+              <div className="flex justify-end gap-3 border-t border-[#111111] pt-4">
                 <button
-                  className="h-10 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
+                  className="h-10 border border-[#111111] bg-white px-5 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
                   type="button"
                   onClick={() => setModalOpen(false)}
                 >
-                  Cancel
+                  CANCEL
                 </button>
-                <Button
-                  className="h-10 rounded-xl bg-[#EB9486] px-5 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B]"
-                  isDisabled={saving}
+                <button
+                  className="h-10 bg-[#FF4D00] px-6 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] disabled:opacity-50 cursor-pointer"
+                  disabled={saving}
                   type="submit"
                 >
-                  {saving ? "Saving..." : form.id ? "Update Category" : "Create Category"}
-                </Button>
+                  {saving
+                    ? "SAVING..."
+                    : form.id
+                      ? "UPDATE CATEGORY"
+                      : "CREATE CATEGORY"}
+                </button>
               </div>
             </form>
           </div>
@@ -597,33 +613,37 @@ export function CategoriesManager() {
       {deleteTarget && (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[#F9F8F8]">
-              Delete Category?
-            </h2>
-            <p className="text-sm text-[#B5B6CA]">
-              Remove{" "}
-              <strong className="text-[#F9F8F8]">{deleteTarget.name}</strong>{" "}
-              from your website navigation?
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                className="h-9 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#DFDFE8] cursor-pointer"
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="h-9 rounded-xl bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] cursor-pointer"
-                type="button"
-                onClick={() => void handleDelete(deleteTarget)}
-              >
-                Delete
-              </button>
+          <div className="w-full max-w-md border-2 border-[#111111] bg-white">
+            <div className="bg-[#111111] text-white px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+              DELETE CATEGORY
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-zinc-700">
+                Remove{" "}
+                <strong className="uppercase text-[#111111]">
+                  {deleteTarget.name}
+                </strong>{" "}
+                from your website navigation?
+              </p>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  className="h-10 border border-[#111111] bg-white px-4 font-mono text-xs font-bold uppercase text-[#111111] hover:bg-[#F9F9F8] cursor-pointer"
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  CANCEL
+                </button>
+                <button
+                  className="h-10 bg-[#FF4D00] px-4 font-mono text-xs font-bold uppercase text-white hover:bg-[#111111] cursor-pointer"
+                  type="button"
+                  onClick={() => void handleDelete(deleteTarget)}
+                >
+                  DELETE
+                </button>
+              </div>
             </div>
           </div>
         </div>

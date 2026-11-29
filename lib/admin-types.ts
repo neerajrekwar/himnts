@@ -90,6 +90,8 @@ export interface AdminBooking {
   orderId: string;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
+  userId?: string;
   packageTitle: string;
   categoryName: string;
   eventDate: string;
@@ -155,6 +157,24 @@ export type AdminResourceKey =
   | "service-areas"
   | "addons";
 
+export type UserRole = "admin" | "user" | "worker";
+
+export interface RoleAccount {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  phone: string;
+  crewName: string;
+  isActive: boolean;
+  salt: string;
+  hash: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicRoleAccount = Omit<RoleAccount, "salt" | "hash">;
+
 export interface AdminCredentialRecord {
   email: string;
   salt: string;
@@ -164,6 +184,7 @@ export interface AdminCredentialRecord {
 
 export interface AdminDatabaseSchema {
   credential: AdminCredentialRecord | null;
+  accounts: RoleAccount[];
   categories: AdminCategory[];
   packages: AdminPackage[];
   blogs: AdminBlogPost[];

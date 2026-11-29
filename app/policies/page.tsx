@@ -1,16 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Clock,
-  FileText,
-  MapPin,
-  MessageCircle,
-  Phone,
-  RotateCcw,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+
+import { SwissSubHeader } from "@/components/himnts/SwissSubHeader";
 
 export const metadata: Metadata = {
   title: "Service Areas, Policies & Guarantees",
@@ -20,44 +12,50 @@ export const metadata: Metadata = {
 
 const SERVICE_ZONES = [
   {
-    zone: "Dwarka & Southwest Delhi",
+    code: "ZONE 01",
+    zone: "DWARKA & SOUTHWEST DELHI",
     pincodes: "110075, 110077, 110078, 110045",
-    sla: "60–90 Min Express",
+    sla: "60–90 MIN EXPRESS",
     neighborhoods:
       "Dwarka Sectors 1–23, Palam Vihar Extension, Vasant Kunj, Janakpuri South",
   },
   {
-    zone: "South Delhi & Greater Kailash",
+    code: "ZONE 02",
+    zone: "SOUTH DELHI & GREATER KAILASH",
     pincodes: "110016, 110017, 110019, 110024, 110048",
-    sla: "90 Min Express",
+    sla: "90 MIN EXPRESS",
     neighborhoods:
       "GK I & II, Hauz Khas, Saket, Defence Colony, Safdarjung, Green Park, Panchsheel",
   },
   {
-    zone: "Gurugram (DLF & Golf Course Rd)",
+    code: "ZONE 03",
+    zone: "GURUGRAM (DLF & GOLF COURSE RD)",
     pincodes: "122001, 122002, 122009, 122011, 122018",
-    sla: "90 Min Express",
+    sla: "90 MIN EXPRESS",
     neighborhoods:
       "DLF Phases 1–5, Cyber City, Sushant Lok, Sohna Road, Golf Course Extension",
   },
   {
-    zone: "Noida & Greater Noida West",
+    code: "ZONE 04",
+    zone: "NOIDA & GREATER NOIDA WEST",
     pincodes: "201301, 201304, 201305, 201309, 201318",
-    sla: "90–120 Min Same-Day",
+    sla: "90–120 MIN SAME-DAY",
     neighborhoods:
       "Sectors 15–62, Noida Expressway Sectors 128–150, Gaur City, Indirapuram",
   },
   {
-    zone: "West & Central Delhi",
+    code: "ZONE 05",
+    zone: "WEST & CENTRAL DELHI",
     pincodes: "110015, 110026, 110027, 110058, 110063",
-    sla: "90 Min Express",
+    sla: "90 MIN EXPRESS",
     neighborhoods:
       "Punjabi Bagh, Rajouri Garden, Paschim Vihar, Patel Nagar, Connaught Place",
   },
   {
-    zone: "Faridabad & Ghaziabad",
+    code: "ZONE 06",
+    zone: "FARIDABAD & GHAZIABAD",
     pincodes: "121001, 121002, 121007, 201010, 201014",
-    sla: "2-Hour Scheduled",
+    sla: "2-HOUR SCHEDULED",
     neighborhoods:
       "NIT Faridabad, Sectors 14–21C, Greenfield Colony, Vaishali, Vasundhara",
   },
@@ -65,283 +63,286 @@ const SERVICE_ZONES = [
 
 export default function PoliciesAndAreasPage() {
   return (
-    <div className="min-h-screen bg-[#272838] text-[#F9F8F8]">
-      {/* Compact Sticky Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#7E7F9A]/30 bg-[#272838]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-          <Link
-            className="group flex items-center gap-2.5 whitespace-nowrap shrink-0"
-            href="/"
-          >
-            <span
-              aria-hidden="true"
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#7E7F9A]/30 bg-[#323347]"
-            >
-              <span className="h-3.5 w-3.5 rotate-45 rounded-[3px] border-2 border-[#F3DE8A]" />
-              <span className="absolute h-1.5 w-1.5 rounded-full bg-[#EB9486]" />
-            </span>
-            <span className="font-display text-xl font-semibold tracking-tight text-[#F9F8F8]">
-              Himnts
-            </span>
-          </Link>
+    <div className="min-h-screen bg-[#F9F9F8] text-[#111111]">
+      <SwissSubHeader />
 
-          <nav
-            aria-label="Policy page navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#DFDFE8]"
-          >
-            <a className="hover:text-[#F9F8F8]" href="#service-areas">
-              Service Areas
-            </a>
-            <a className="hover:text-[#F9F8F8]" href="#cancellation">
-              Cancellation
-            </a>
-            <a className="hover:text-[#F9F8F8]" href="#wall-safety">
-              Wall Safety
-            </a>
-            <a className="hover:text-[#F9F8F8]" href="#privacy">
-              Privacy &amp; Terms
-            </a>
-          </nav>
+      {/* Section Jump Strip */}
+      <div className="border-b border-[#111111] bg-white flex overflow-x-auto divide-x divide-[#111111] font-mono text-xs font-bold uppercase tracking-wider">
+        <a
+          className="px-5 py-3 hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          href="#service-areas"
+        >
+          01 / SERVICE AREAS
+        </a>
+        <a
+          className="px-5 py-3 hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          href="#cancellation"
+        >
+          02 / CANCELLATION
+        </a>
+        <a
+          className="px-5 py-3 hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          href="#wall-safety"
+        >
+          03 / WALL-SAFE SPEC
+        </a>
+        <a
+          className="px-5 py-3 hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          href="#on-time-guarantee"
+        >
+          04 / ON-TIME SLA
+        </a>
+        <a
+          className="px-5 py-3 hover:bg-[#111111] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          href="#privacy"
+        >
+          05 / PRIVACY &amp; TERMS
+        </a>
+      </div>
 
-          <Link
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] whitespace-nowrap shrink-0"
-            href="/packages/rose-gold-sequin-arch"
-          >
-            <span>Book a Setup</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
-        {/* Hero Header */}
-        <div className="space-y-4 border-b border-[#7E7F9A]/30 pb-10">
-          <Link
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B5B6CA] hover:text-[#F9F8F8]"
-            href="/"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Home</span>
-          </Link>
-          <p className="text-xs font-semibold tracking-wider text-[#F3DE8A] uppercase">
-            Transparent Customer Commitments
-          </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-[#F9F8F8] text-balance">
-            Service Areas, Policies &amp; Guarantees
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-[#B5B6CA]">
-            Everything you need to know about our Delhi NCR same-day decorator
-            coverage, wall protection standards, rented prop collection, and
-            hassle-free cancellation policy.
-          </p>
-        </div>
-
-        {/* Section 1: Service Areas */}
-        <section className="scroll-mt-24 space-y-6" id="service-areas">
-          <div className="flex items-center gap-2.5">
-            <MapPin className="h-5 w-5 text-[#F3DE8A]" />
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#F9F8F8]">
-              Delhi NCR Service Areas
-            </h2>
+      <main>
+        {/* Hero Band */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]">
+          <div className="lg:col-span-8 p-6 sm:p-10 lg:p-12 lg:border-r border-b lg:border-b-0 border-[#111111] space-y-4">
+            <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+              [DOC.01 // OPERATIONAL COMMITMENTS &amp; COVERAGE]
+            </p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.95] uppercase text-[#111111] text-balance">
+              SERVICE AREAS, POLICIES &amp; GUARANTEES.
+            </h1>
+            <p className="max-w-2xl text-base leading-relaxed text-zinc-700 font-medium">
+              Complete Delhi NCR same-day decorator dispatch matrix, 3M
+              wall-safe installation protocol, rented prop collection windows,
+              and transparent refund rules.
+            </p>
           </div>
-          <p className="text-sm leading-relaxed text-[#DFDFE8] max-w-3xl">
-            Our in-house trained decorators dispatch from regional hubs in
-            Dwarka, South Delhi, Gurugram, and Noida to ensure on-time setup
-            without third-party handoffs.
-          </p>
+          <div className="lg:col-span-4 bg-white flex flex-col justify-between divide-y divide-[#111111]">
+            <div className="p-6 space-y-2">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-500">
+                ON-TIME SLA CREDIT
+              </p>
+              <p className="font-mono text-3xl font-bold text-[#111111] tabular-nums">
+                ₹500 INSTANT
+              </p>
+              <p className="text-xs text-zinc-600">
+                Credited automatically if our crew arrives past your 2-hour
+                booked window.
+              </p>
+            </div>
+            <div className="p-6 space-y-2">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-500">
+                FREE RESCHEDULE WINDOW
+              </p>
+              <p className="font-mono text-3xl font-bold text-[#111111] tabular-nums">
+                6 HRS PRIOR
+              </p>
+              <p className="text-xs text-zinc-600">
+                Shift your date or arrival slot once at zero penalty up to 6
+                hours before setup.
+              </p>
+            </div>
+          </div>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Section 1: Delhi NCR Service Areas Matrix */}
+        <section
+          className="scroll-mt-24 border-b border-[#111111]"
+          id="service-areas"
+        >
+          <div className="border-b border-[#111111] bg-[#111111] text-white px-6 py-3.5 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider">
+            <span>01 // DELHI NCR DISPATCH ZONES</span>
+            <span className="text-[#FF4D00]">IN-HOUSE CREWS ONLY</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 bg-[#111111] gap-[1px]">
             {SERVICE_ZONES.map((item) => (
-              <div
-                key={item.zone}
-                className="rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-5 space-y-2"
+              <article
+                key={item.code}
+                className="bg-white p-6 flex flex-col justify-between gap-4"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-semibold text-[#F9F8F8]">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#D4D4D8] pb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider">
+                    <span className="text-zinc-500">{item.code}</span>
+                    <span className="text-[#FF4D00]">{item.sla}</span>
+                  </div>
+                  <h2 className="text-lg font-bold uppercase tracking-tight text-[#111111]">
                     {item.zone}
-                  </h3>
-                  <span className="font-mono text-xs font-semibold text-[#F3DE8A] whitespace-nowrap shrink-0">
-                    {item.sla}
-                  </span>
+                  </h2>
+                  <p className="text-xs leading-relaxed text-zinc-700">
+                    {item.neighborhoods}
+                  </p>
                 </div>
-                <p className="text-xs leading-relaxed text-[#DFDFE8]">
-                  {item.neighborhoods}
+                <p className="border-t border-[#D4D4D8] pt-3 font-mono text-[11px] font-semibold text-[#111111] tabular-nums">
+                  PINCODES: {item.pincodes}
                 </p>
-                <p className="font-mono text-[11px] text-[#B5B6CA] tabular-nums pt-1">
-                  Key pincodes: {item.pincodes}
-                </p>
-              </div>
+              </article>
             ))}
           </div>
         </section>
 
         {/* Section 2: Cancellation & Rescheduling */}
         <section
-          className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 sm:p-8 space-y-4"
+          className="scroll-mt-24 border-b border-[#111111] bg-white"
           id="cancellation"
         >
-          <div className="flex items-center gap-2.5">
-            <RotateCcw className="h-5 w-5 text-[#F3DE8A]" />
-            <h2 className="font-display text-2xl font-semibold text-[#F9F8F8]">
-              Cancellation, Refunds &amp; Free Rescheduling
-            </h2>
+          <div className="border-b border-[#111111] bg-[#F9F9F8] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider">
+            02 // CANCELLATION, REFUNDS &amp; RESCHEDULING PROTOCOL
           </div>
-          <ul className="space-y-3 text-sm leading-relaxed text-[#DFDFE8]">
-            <li>
-              <strong className="text-[#F9F8F8]">
-                Free Rescheduling (Up to 6 Hours Prior):
-              </strong>{" "}
-              Plans changed? Reschedule your celebration date or 2-hour arrival
-              window once at zero extra cost up to 6 hours before your booked
-              slot.
-            </li>
-            <li>
-              <strong className="text-[#F9F8F8]">
-                100% Full Refund (24+ Hours Prior):
-              </strong>{" "}
-              Cancel 24 hours or more before your slot for a full refund to your
-              original UPI or card account within 3–5 business days.
-            </li>
-            <li>
-              <strong className="text-[#F9F8F8]">
-                Same-Day / Custom Print Cancellations:
-              </strong>{" "}
-              Orders cancelled within 6–24 hours qualify for 100% store credit
-              valid for 6 months (excluding custom-printed acrylic or name neon
-              signs already fabricated).
-            </li>
-          </ul>
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#111111]">
+            <div className="p-6 sm:p-8 space-y-2.5">
+              <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+                24+ HOURS PRIOR
+              </p>
+              <h3 className="text-lg font-bold uppercase tracking-tight">
+                100% FULL REFUND
+              </h3>
+              <p className="text-sm leading-relaxed text-zinc-700">
+                Cancel 24 hours or more before your booked arrival slot for a
+                full refund back to your original UPI or card within 3–5
+                business days.
+              </p>
+            </div>
+            <div className="p-6 sm:p-8 space-y-2.5">
+              <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+                UP TO 6 HOURS PRIOR
+              </p>
+              <h3 className="text-lg font-bold uppercase tracking-tight">
+                FREE ONE-TIME RESCHEDULE
+              </h3>
+              <p className="text-sm leading-relaxed text-zinc-700">
+                Plans shifted? Move your celebration date or 2-hour arrival
+                window once at zero extra cost up to 6 hours before installation.
+              </p>
+            </div>
+            <div className="p-6 sm:p-8 space-y-2.5">
+              <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+                6–24 HOURS PRIOR
+              </p>
+              <h3 className="text-lg font-bold uppercase tracking-tight">
+                100% STORE CREDIT
+              </h3>
+              <p className="text-sm leading-relaxed text-zinc-700">
+                Same-day cancellations convert to 100% Himnts store credit valid
+                for 6 months (excluding custom-fabricated name neon boards).
+              </p>
+            </div>
+          </div>
         </section>
 
-        {/* Section 3: Wall Safety & Rented Props */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section
-            className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-3"
-            id="wall-safety"
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-400" />
-              <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                Wall-Safe Adhesive Guarantee
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[#DFDFE8]">
-              We never use nails, screws, or harsh cello-tape. All shimmer
-              backdrops and floral rings sit on weighted freestanding frames,
-              while organic balloon garlands use removable 3M architectural
-              low-tack tabs engineered for emulsion and textured interior walls.
+        {/* Section 3 & 4: Wall Safety, Prop Rentals & On-Time Guarantee */}
+        <section className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#111111] border-b border-[#111111] bg-[#F9F9F8]">
+          <div className="scroll-mt-24 p-6 sm:p-8 space-y-3" id="wall-safety">
+            <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+              03 // SURFACE SAFETY
             </p>
-          </section>
-
-          <section
-            className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-3"
-            id="prop-rentals"
-          >
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-[#F3DE8A]" />
-              <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                Rented Props &amp; Next-Day Pickup
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[#DFDFE8]">
-              All metallic, chrome, and foil balloons plus fresh flowers remain
-              yours. Structural frames, sequin panels, brass rings, cake
-              plinths, and rented neon signs include 24-hour usage and a
-              complimentary 15-minute pickup the following day.
-            </p>
-          </section>
-        </div>
-
-        {/* Section 4: On-Time Arrival Guarantee */}
-        <section
-          className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 sm:p-8 space-y-3"
-          id="on-time-guarantee"
-        >
-          <div className="flex items-center gap-2.5">
-            <Clock className="h-5 w-5 text-[#F3DE8A]" />
-            <h2 className="font-display text-2xl font-semibold text-[#F9F8F8]">
-              100% On-Time Arrival Guarantee
+            <h2 className="text-xl font-bold uppercase tracking-tight">
+              WALL-SAFE ADHESIVE GUARANTEE
             </h2>
+            <p className="text-sm leading-relaxed text-zinc-700">
+              We never use nails, screws, or harsh cello-tape. Shimmer walls and
+              brass floral rings stand on weighted freestanding frames, while
+              balloon garlands mount with removable 3M low-tack architectural
+              tabs.
+            </p>
           </div>
-          <p className="text-sm leading-relaxed text-[#DFDFE8]">
-            Your decorator team arrives inside your chosen 2-hour window and
-            finishes installation cleanly before your guests arrive. If our
-            stylist is ever delayed past your booked window due to an
-            operational lapse on our side, we automatically credit{" "}
-            <strong className="text-[#F3DE8A] font-mono">₹500</strong> instant
-            cashback to your booking.
-          </p>
+
+          <div className="scroll-mt-24 p-6 sm:p-8 space-y-3" id="prop-rentals">
+            <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+              04 // DISMANTLE WINDOW
+            </p>
+            <h2 className="text-xl font-bold uppercase tracking-tight">
+              RENTED PROPS &amp; NEXT-DAY PICKUP
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-700">
+              All latex, metallic, chrome, and foil balloons plus fresh flowers
+              remain yours. Structural frames, sequin walls, brass rings, cake
+              plinths, and neon signs include 24-hour use and complimentary
+              next-day pickup.
+            </p>
+          </div>
+
+          <div
+            className="scroll-mt-24 p-6 sm:p-8 space-y-3"
+            id="on-time-guarantee"
+          >
+            <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+              05 // PUNCTUALITY SLA
+            </p>
+            <h2 className="text-xl font-bold uppercase tracking-tight">
+              100% ON-TIME ARRIVAL GUARANTEE
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-700">
+              Your stylist crew arrives inside your booked 2-hour window and
+              completes installation before guests arrive. Any operational delay
+              on our side triggers an automatic{" "}
+              <strong className="font-mono text-[#111111]">₹500</strong> instant
+              cashback credit.
+            </p>
+          </div>
         </section>
 
         {/* Section 5: Privacy & Terms */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section
-            className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-3"
-            id="privacy"
-          >
-            <div className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-[#F3DE8A]" />
-              <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                Privacy Policy
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[#DFDFE8]">
-              We collect only your name, contact number, and venue address to
-              dispatch your decorator crew and share arrival updates via
-              WhatsApp. We never sell customer contact details or publish room
-              photos without your explicit consent.
+        <section className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#111111] border-b border-[#111111] bg-white">
+          <div className="scroll-mt-24 p-6 sm:p-8 space-y-3" id="privacy">
+            <p className="font-mono text-xs font-bold uppercase text-zinc-500">
+              LEGAL.01 // PRIVACY POLICY
             </p>
-          </section>
-
-          <section
-            className="scroll-mt-24 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6 space-y-3"
-            id="terms"
-          >
-            <div className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-[#F3DE8A]" />
-              <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-                Terms of Service
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[#DFDFE8]">
-              Customers ensure clear wall space (minimum 8ft × 8ft for shimmer
-              setups), society gate entry approval where required, and access to
-              one standard power socket for neon or fairy lighting. All listed
-              package prices are inclusive of materials and styling labour.
-            </p>
-          </section>
-        </div>
-
-        {/* Concierge CTA Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#7E7F9A]/30 bg-[#323347] p-6">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-[#F9F8F8]">
-              Still have a question about your venue or slot?
+            <h2 className="text-xl font-bold uppercase tracking-tight">
+              DATA MINIMIZATION &amp; VENUE PRIVACY
             </h2>
-            <p className="mt-1 text-sm text-[#B5B6CA]">
-              Speak directly with our Delhi NCR styling desk from 8:00 AM to
-              11:00 PM IST.
+            <p className="text-sm leading-relaxed text-zinc-700">
+              We collect only your name, phone number, and venue address to
+              dispatch your decorator crew and share arrival telemetry via
+              WhatsApp. We never sell customer contacts or publish home photos
+              without explicit permission.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+
+          <div className="scroll-mt-24 p-6 sm:p-8 space-y-3" id="terms">
+            <p className="font-mono text-xs font-bold uppercase text-zinc-500">
+              LEGAL.02 // TERMS OF SERVICE
+            </p>
+            <h2 className="text-xl font-bold uppercase tracking-tight">
+              VENUE CLEARANCE &amp; POWER ACCESS
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-700">
+              Customers ensure clear wall space (minimum 8ft × 8ft for shimmer
+              setups), society gate entry approval where required, and one
+              standard 220V outlet for neon or LED lighting. All listed prices
+              include materials and styling labour.
+            </p>
+          </div>
+        </section>
+
+        {/* Direct Dispatch CTA Bar */}
+        <section className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[#111111] bg-[#F9F9F8]">
+          <div className="md:col-span-8 p-6 sm:p-8">
+            <p className="font-mono text-xs font-bold uppercase text-[#FF4D00]">
+              DELHI NCR STYLING DESK · 08:00 – 23:00 IST
+            </p>
+            <h2 className="mt-1 text-2xl font-bold uppercase tracking-tight">
+              NEED A VENUE CHECK OR CUSTOM SLOT QUOTE?
+            </h2>
+          </div>
+          <div className="md:col-span-4 grid grid-cols-2 divide-x divide-[#111111]">
             <a
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#EB9486] px-4 text-xs font-semibold text-[#272838] hover:bg-[#F2A79B] whitespace-nowrap"
-              href="https://wa.me/919810000000?text=Hi%20Himnts!%20I%20have%20a%20question%20about%20a%20celebration%20setup."
+              className="flex items-center justify-center gap-1.5 bg-[#FF4D00] px-4 py-5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors"
+              href="https://wa.me/919810000000?text=Hi%20Himnts!%20I%20have%20a%20question%20about%20policies%20or%20service%20areas."
               rel="noopener noreferrer"
               target="_blank"
             >
-              <MessageCircle className="h-4 w-4" />
-              <span>WhatsApp Us</span>
+              <span>WHATSAPP</span>
+              <ArrowUpRight className="h-4 w-4" />
             </a>
-            <a
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#7E7F9A]/30 bg-[#272838] px-4 text-xs font-semibold text-[#F9F8F8] hover:border-[#F3DE8A]/60 whitespace-nowrap tabular-nums"
-              href="tel:+919810000000"
+            <Link
+              className="flex items-center justify-center gap-1.5 bg-white px-4 py-5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+              href="/packages/rose-gold-sequin-arch"
             >
-              <Phone className="h-4 w-4 text-[#F3DE8A]" />
-              <span>+91 98100 00000</span>
-            </a>
+              <span>BOOK</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
-        </div>
+        </section>
       </main>
     </div>
   );
