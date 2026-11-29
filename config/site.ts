@@ -1,7 +1,7 @@
 export type SiteConfig = typeof siteConfig;
 
 export const siteConfig = {
-  name: "Himnts - Innovative balloon decoration in Dwarka | Next.js + NextUI",
+  name: "Himnts - Innovative balloon decoration in Dwarka | Next.js + HeroUI",
   description: "Experience Joy in Every Detail with Himnts Balloons.",
   navItems: [
     {

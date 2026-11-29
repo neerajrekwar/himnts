@@ -1,103 +1,144 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Input, Button, Select, SelectItem, Spacer } from '@nextui-org/react';
-import { Booking } from '@/types/booking';
+import { useState } from "react";
+import {
+  Button,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  Surface,
+  TextField,
+} from "@heroui/react";
+import { Booking } from "@/types/booking";
+
+const PACKAGES = [
+  { id: "Birthday Package", label: "Birthday Package" },
+  { id: "Baby Shower Package", label: "Baby Shower Package" },
+  { id: "Valentine's Day Package", label: "Valentine's Day Package" },
+  { id: "Custom Package", label: "Custom Package" },
+];
 
 export default function BookingForm() {
   const [form, setForm] = useState<Booking>({
-    name: '',
-    email: '',
-    date: '',
-    time: '',
-    packageName: 'Birthday Package', // Default package
+    name: "",
+    email: "",
+    date: "",
+    time: "",
+    packageName: "Birthday Package",
   });
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
 
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
 
       const data = await res.json();
       if (res.ok) {
         setMessage(`Booking queued successfully! Reference ID: ${data.id}`);
-        setForm({ name: '', email: '', date: '', time: '', packageName: 'Birthday Package' });
+        setForm({
+          name: "",
+          email: "",
+          date: "",
+          time: "",
+          packageName: "Birthday Package",
+        });
       } else {
-        setMessage(data.error || 'Failed to queue booking');
+        setMessage(data.error || "Failed to queue booking");
       }
     } catch {
-      setMessage('Error: Unable to submit booking.');
+      setMessage("Error: Unable to submit booking.");
     }
   };
 
   return (
-    <div className="p-6 max-w-md mx-auto bg-white rounded-lg shadow-md">
-      <h1 className="text-xl font-semibold mb-4">Book Balloon Decoration</h1>
-      <form onSubmit={handleSubmit}>
-        <Input
-          label="Name"
-          type="text"
+    <Surface className="p-6 max-w-md mx-auto rounded-2xl border border-border shadow-md">
+      <h1 className="text-xl font-semibold mb-4 text-foreground">
+        Book Balloon Decoration
+      </h1>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        <TextField
+          fullWidth
+          isRequired
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          required
-        />
-        <Spacer y={1} />
-        <Input
-          label="Email"
-          type="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          required
-        />
-        <Spacer y={1} />
-        <Input
-          label="Date"
-          type="date"
-          value={form.date}
-          onChange={(e) => setForm({ ...form, date: e.target.value })}
-          required
-        />
-        <Spacer y={1} />
-        <Input
-          label="Time"
-          type="time"
-          value={form.time}
-          onChange={(e) => setForm({ ...form, time: e.target.value })}
-          required
-        />
-        <Spacer y={1} />
-        <Select
-          label="Package Name"
-          value={form.packageName}
-          onChange={(e) => setForm({ ...form, packageName: e.target.value })}
+          onChange={(value) => setForm({ ...form, name: value })}
         >
-          <SelectItem key="birthday" value="Birthday Package">
-            Birthday Package
-          </SelectItem>
-          <SelectItem key="baby-shower" value="Baby Shower Package">
-            Baby Shower Package
-          </SelectItem>
-          <SelectItem key="valentine" value="Valentine's Day Package">
-            Valentine&apos;s Day Package
-          </SelectItem>
-          <SelectItem key="others" value="Custom Package">
-            Custom Package
-          </SelectItem>
+          <Label>Name</Label>
+          <Input type="text" />
+        </TextField>
+
+        <TextField
+          fullWidth
+          isRequired
+          value={form.email}
+          onChange={(value) => setForm({ ...form, email: value })}
+        >
+          <Label>Email</Label>
+          <Input type="email" />
+        </TextField>
+
+        <TextField
+          fullWidth
+          isRequired
+          value={form.date}
+          onChange={(value) => setForm({ ...form, date: value })}
+        >
+          <Label>Date</Label>
+          <Input type="date" />
+        </TextField>
+
+        <TextField
+          fullWidth
+          isRequired
+          value={form.time}
+          onChange={(value) => setForm({ ...form, time: value })}
+        >
+          <Label>Time</Label>
+          <Input type="time" />
+        </TextField>
+
+        <Select
+          fullWidth
+          value={form.packageName}
+          onChange={(key) => {
+            if (key !== null) {
+              setForm({ ...form, packageName: String(key) });
+            }
+          }}
+        >
+          <Label>Package Name</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {PACKAGES.map((pkg) => (
+                <ListBox.Item
+                  key={pkg.id}
+                  id={pkg.id}
+                  textValue={pkg.label}
+                >
+                  {pkg.label}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
 
-        <Spacer y={1.5} />
-        <Button type="submit" color="primary" fullWidth>
+        <Button fullWidth type="submit" variant="primary">
           Submit Booking
         </Button>
       </form>
-      {message && <p className="mt-4 text-sm text-green-600">{message}</p>}
-    </div>
+      {message && <p className="mt-4 text-sm text-success">{message}</p>}
+    </Surface>
   );
 }

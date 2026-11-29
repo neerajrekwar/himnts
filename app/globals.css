@@ -1,7 +1,28 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "@heroui/styles";
 
-gf {
-  background-color: #00000028;
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --color-himnts-canvas: #272838;
+  --color-himnts-surface: #323347;
+  --color-himnts-slate: #7e7f9a;
+  --color-himnts-coral: #eb9486;
+  --color-himnts-gold: #f3de8a;
+  --color-himnts-ivory: #f9f8f8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #272838;
+    color: #f9f8f8;
+  }
+
+  body {
+    background-color: #272838;
+    color: #f9f8f8;
+  }
 }

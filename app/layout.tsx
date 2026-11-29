@@ -1,31 +1,31 @@
 import "./globals.css";
 import { Metadata, Viewport } from "next";
-import { Link } from "@nextui-org/link";
 import clsx from "clsx";
 
 import { Providers } from "./providers";
 
-import { siteConfig } from "@/config/site";
-import { fontSans } from "@/config/fonts";
-import { Navbar } from "@/components/navbar";
-import { NavbarDemo } from "@/components/NavBarManu";
+import { fontDisplay, fontMono, fontSans } from "@/config/fonts";
+import { SiteFooter } from "@/components/himnts/SiteFooter";
 
 export const metadata: Metadata = {
   title: {
-    default: siteConfig.name,
-    template: `%s - ${siteConfig.name}`,
+    default: "Himnts — Same-Day Event & Balloon Decoration in Delhi NCR",
+    template: "%s | Himnts",
   },
-  description: siteConfig.description,
+  description:
+    "Curated balloon arches, romantic candlelight setups, and custom theme backdrops delivered and styled at your doorstep in 90 minutes.",
+  openGraph: {
+    title: "Himnts — Same-Day Event & Balloon Decoration in Delhi NCR",
+    description:
+      "Curated balloon arches, romantic candlelight setups, and custom theme backdrops delivered and styled at your doorstep in 90 minutes.",
+  },
   icons: {
     icon: "/favicon.ico",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "white" },
-    { media: "(prefers-color-scheme: dark)", color: "black" },
-  ],
+  themeColor: "#272838",
 };
 
 export default function RootLayout({
@@ -34,32 +34,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html suppressHydrationWarning lang="en">
+    <html className="dark" suppressHydrationWarning lang="en">
       <head />
       <body
         className={clsx(
-          "min-h-screen bg-background font-sans antialiased",
-          fontSans.variable
+          "min-h-screen bg-[#272838] text-[#F9F8F8] font-sans antialiased selection:bg-[#EB9486]/35 selection:text-[#F9F8F8]",
+          fontSans.variable,
+          fontDisplay.variable,
+          fontMono.variable
         )}
       >
-        <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
-          <div className="relative flex flex-col h-screen">
-            <NavbarDemo />
-            <Navbar />
-            <main className="container mx-auto max-w-7xl pt-16 px-6 flex-grow">
-              {children}
-            </main>
-            <footer className="w-full flex items-center justify-center py-3">
-              <Link
-                isExternal
-                className="flex items-center gap-1 text-current"
-                href="https://nextui-docs-v2.vercel.app?utm_source=next-app-template"
-                title="nextui.org homepage"
-              >
-                <span className="text-default-600">Powered by</span>
-                <p className="text-primary">NextUI</p>
-              </Link>
-            </footer>
+        <Providers
+          themeProps={{
+            attribute: "class",
+            defaultTheme: "dark",
+            forcedTheme: "dark",
+          }}
+        >
+          <div className="flex min-h-screen flex-col">
+            <div className="flex-1">{children}</div>
+            <SiteFooter />
           </div>
         </Providers>
       </body>

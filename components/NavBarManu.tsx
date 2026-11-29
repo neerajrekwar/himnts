@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@nextui-org/theme";
+import { cn } from "@heroui/react";
 import React, { useState } from "react";
 import { HoveredLink, Menu, MenuItem, ProductItem } from "./ui/navbar-menu";
 
