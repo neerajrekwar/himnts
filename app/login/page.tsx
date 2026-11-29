@@ -116,7 +116,7 @@ export default function UserLoginPage() {
                 <span className="text-zinc-500 block">SESSION SECURITY</span>
                 <span className="font-bold text-[#111111] inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#FF4D00]" />
-                  SCRYPT + BEARER TOKEN
+                  PROTECTED SESSION
                 </span>
               </div>
             </div>
@@ -314,10 +314,6 @@ export default function UserLoginPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          <div className="border-t border-[#111111] bg-[#F9F9F8] px-6 py-3 font-mono text-[11px] uppercase tracking-wider text-zinc-600">
-            TERMINAL SEED SUPPORTED: npm run admin:cli -- account create --role user
-          </div>
         </section>
       </main>
     </div>

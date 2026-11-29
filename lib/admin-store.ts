@@ -1,7 +1,3 @@
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-
 import { Redis } from "@upstash/redis";
 
 import type {
@@ -9,14 +5,13 @@ import type {
   AdminOverviewPayload,
   CategoryGroup,
 } from "@/lib/admin-types";
+import {
+  isNeonConfigured,
+  readNeonStore,
+  writeNeonStore,
+} from "@/lib/neon-store.mjs";
 
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
-const LOCAL_FALLBACK_FILE = path.join(os.tmpdir(), "himnts-admin-store.json");
-
-declare global {
-  var __himntsAdminDbCache: AdminDatabaseSchema | undefined;
-  var __himntsAdminDbMtimeMs: number | undefined;
-}
 
 function getRedisClient(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
@@ -25,8 +20,12 @@ function getRedisClient(): Redis | null {
   return new Redis({ url, token });
 }
 
-export function getStorageDriver(): "upstash-redis" | "server-file" {
-  return getRedisClient() ? "upstash-redis" : "server-file";
+export function getStorageDriver(): "neon-postgres" | "upstash-redis" {
+  if (isNeonConfigured()) return "neon-postgres";
+  if (getRedisClient()) return "upstash-redis";
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 function createInitialSeed(): AdminDatabaseSchema {
@@ -793,70 +792,50 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
 }
 
 export async function readAdminDb(): Promise<AdminDatabaseSchema> {
+  if (isNeonConfigured()) {
+    const stored = await readNeonStore();
+    if (stored && Array.isArray(stored.categories)) {
+      return normalizeAdminDb(stored as AdminDatabaseSchema);
+    }
+    const seeded = createInitialSeed();
+    if (stored && Array.isArray(stored.accounts) && stored.accounts.length > 0) {
+      seeded.accounts = stored.accounts;
+    }
+    await writeNeonStore(seeded);
+    return seeded;
+  }
+
   const redis = getRedisClient();
   if (redis) {
-    try {
-      const stored = await redis.get<AdminDatabaseSchema>(REDIS_STORE_KEY);
-      if (stored && Array.isArray(stored.categories)) {
-        const normalized = normalizeAdminDb(stored);
-        globalThis.__himntsAdminDbCache = normalized;
-        return normalized;
-      }
-      const seeded = createInitialSeed();
-      await redis.set(REDIS_STORE_KEY, seeded);
-      globalThis.__himntsAdminDbCache = seeded;
-      return seeded;
-    } catch {
-      // Fall through to local fallback if Redis credentials fail
+    const stored = await redis.get<AdminDatabaseSchema>(REDIS_STORE_KEY);
+    if (stored && Array.isArray(stored.categories)) {
+      return normalizeAdminDb(stored);
     }
+    const seeded = createInitialSeed();
+    await redis.set(REDIS_STORE_KEY, seeded);
+    return seeded;
   }
 
-  try {
-    const stat = await fs.stat(LOCAL_FALLBACK_FILE);
-    if (
-      globalThis.__himntsAdminDbCache &&
-      globalThis.__himntsAdminDbMtimeMs === stat.mtimeMs
-    ) {
-      return globalThis.__himntsAdminDbCache;
-    }
-    const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
-    const parsed = JSON.parse(raw) as AdminDatabaseSchema;
-    if (parsed && Array.isArray(parsed.categories)) {
-      const normalized = normalizeAdminDb(parsed);
-      globalThis.__himntsAdminDbCache = normalized;
-      globalThis.__himntsAdminDbMtimeMs = stat.mtimeMs;
-      return normalized;
-    }
-  } catch {
-    if (globalThis.__himntsAdminDbCache) {
-      return globalThis.__himntsAdminDbCache;
-    }
-    // First boot — create initial seed
-  }
-
-  const seeded = createInitialSeed();
-  await writeAdminDb(seeded);
-  return seeded;
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 export async function writeAdminDb(db: AdminDatabaseSchema): Promise<void> {
-  globalThis.__himntsAdminDbCache = db;
+  if (isNeonConfigured()) {
+    await writeNeonStore(db);
+    return;
+  }
+
   const redis = getRedisClient();
   if (redis) {
-    try {
-      await redis.set(REDIS_STORE_KEY, db);
-      return;
-    } catch {
-      // Fall through to file persistence
-    }
+    await redis.set(REDIS_STORE_KEY, db);
+    return;
   }
-  await fs.writeFile(LOCAL_FALLBACK_FILE, JSON.stringify(db, null, 2), "utf8");
-  try {
-    const stat = await fs.stat(LOCAL_FALLBACK_FILE);
-    globalThis.__himntsAdminDbMtimeMs = stat.mtimeMs;
-  } catch {
-    globalThis.__himntsAdminDbMtimeMs = undefined;
-  }
+
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 export async function buildAdminOverview(): Promise<AdminOverviewPayload> {

@@ -11,7 +11,6 @@ import {
   HardHat,
   Lock,
   Mail,
-  Terminal,
 } from "lucide-react";
 
 import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
@@ -25,27 +24,12 @@ export default function WorkerLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [hasWorkers, setHasWorkers] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (isAuthenticated && user?.role === "worker") {
       router.replace("/wks");
     }
   }, [isAuthenticated, user, router]);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/role/status?role=worker", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        setHasWorkers(Boolean(data.hasAccounts));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,23 +92,6 @@ export default function WorkerLoginPage() {
           </div>
 
           <form className="p-6 space-y-5" onSubmit={handleSubmit}>
-            {hasWorkers === false && (
-              <div className="border border-[#111111] bg-[#F9F9F8] p-3.5 space-y-2 text-xs">
-                <p className="font-mono font-bold uppercase text-[#FF4D00] flex items-center gap-1.5">
-                  <Terminal className="h-3.5 w-3.5" />
-                  <span>NO WORKER ACCOUNTS SEEDED YET</span>
-                </p>
-                <p className="text-zinc-700 leading-relaxed">
-                  Seed a field crew account directly from your terminal:
-                </p>
-                <code className="block border border-[#111111] bg-white p-2 font-mono text-[11px] text-[#111111] break-all">
-                  npm run admin:cli -- account create --role worker --email
-                  worker@himnts.in --password YourPassword123 --crew
-                  &quot;Vikram &amp; Team A&quot;
-                </code>
-              </div>
-            )}
-
             <div>
               <label
                 className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
@@ -138,7 +105,7 @@ export default function WorkerLoginPage() {
                   autoComplete="email"
                   className="h-11 w-full rounded-none border border-[#111111] bg-[#F9F9F8] pl-10 pr-4 font-mono text-sm text-[#111111] placeholder:text-zinc-400 focus:bg-white focus:border-[#FF4D00] focus:outline-none"
                   id="worker-email"
-                  placeholder="worker@himnts.in"
+                  placeholder="Enter worker email"
                   required
                   type="email"
                   value={email}
@@ -222,7 +189,7 @@ export default function WorkerLoginPage() {
       </main>
 
       <footer className="border-t border-[#111111] bg-white px-6 py-3 text-center font-mono text-[11px] uppercase tracking-wider text-zinc-600">
-        HIMNTS FIELD STYLING CREWS {"//"} ROLE-RESTRICTED DISPATCH ACCESS
+        HIMNTS FIELD STYLING CREWS {"//"} DISPATCH PORTAL
       </footer>
     </div>
   );

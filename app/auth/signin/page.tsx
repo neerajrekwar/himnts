@@ -28,8 +28,7 @@ export default function SignInRoleDirectory() {
           </div>
 
           <div className="border border-[#111111] bg-white p-4 font-mono text-xs uppercase text-zinc-600">
-            ALL ROLE CREDENTIALS ARE SALTED SCRYPT HASHES MANAGED VIA TERMINAL
-            CLI OR PORTAL REGISTRATION.
+            SIGN IN TO YOUR ASSIGNED HIMNTS PORTAL OR CREATE A CUSTOMER ACCOUNT.
           </div>
         </section>
 

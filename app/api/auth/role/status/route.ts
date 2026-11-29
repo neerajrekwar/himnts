@@ -5,24 +5,11 @@ import {
   isValidUserRole,
   verifyRoleSessionToken,
 } from "@/lib/admin-auth";
-import { readAdminDb } from "@/lib/admin-store";
 import type { UserRole } from "@/lib/admin-types";
-
-const DEFAULT_EMAILS: Record<UserRole, string> = {
-  admin: "admin@himnts.in",
-  worker: "worker@himnts.in",
-  user: "",
-};
 
 export async function GET(req: NextRequest) {
   const roleParam = req.nextUrl.searchParams.get("role") || "user";
   const role: UserRole = isValidUserRole(roleParam) ? roleParam : "user";
-
-  const db = await readAdminDb();
-  const roleAccounts = db.accounts.filter(
-    (acc) => acc.role === role && acc.isActive
-  );
-  const hasAccounts = roleAccounts.length > 0;
 
   const token = extractBearerToken(req);
   const session = token ? verifyRoleSessionToken(token) : null;
@@ -30,9 +17,6 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     role,
-    hasAccounts,
-    needsFirstRunSetup: role === "admin" && !hasAccounts,
-    suggestedEmail: matchedSession?.sub ?? DEFAULT_EMAILS[role],
     authenticated: Boolean(matchedSession),
     user: matchedSession
       ? {

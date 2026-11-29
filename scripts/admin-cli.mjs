@@ -16,14 +16,18 @@
 
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { Redis } from "@upstash/redis";
 
+import {
+  isNeonConfigured,
+  readNeonStore,
+  writeNeonStore,
+} from "../lib/neon-store.mjs";
+
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
-const LOCAL_FALLBACK_FILE = path.join(os.tmpdir(), "himnts-admin-store.json");
 
 const RESOURCE_MAP = {
   accounts: "accounts",
@@ -99,7 +103,11 @@ function getRedisClient() {
 }
 
 function getStorageDriver() {
-  return getRedisClient() ? "upstash-redis" : "server-file";
+  if (isNeonConfigured()) return "neon-postgres";
+  if (getRedisClient()) return "upstash-redis";
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 function slugify(text) {
@@ -1022,42 +1030,48 @@ function upsertRoleAccount(db, { role, email, password, name, phone, crewName, i
 }
 
 async function readDb() {
-  const redis = getRedisClient();
-  if (redis) {
-    try {
-      const stored = await redis.get(REDIS_STORE_KEY);
-      if (stored && Array.isArray(stored.categories)) {
-        return normalizeDb(stored);
-      }
-    } catch (err) {
-      console.warn("[warn] Upstash Redis read failed, falling back to local file:", err.message);
+  if (isNeonConfigured()) {
+    const stored = await readNeonStore();
+    if (stored && Array.isArray(stored.categories)) {
+      return normalizeDb(stored);
     }
+    if (stored && Array.isArray(stored.accounts) && stored.accounts.length > 0) {
+      const seeded = createInitialSeed();
+      seeded.accounts = stored.accounts;
+      return normalizeDb(seeded);
+    }
+    return null;
   }
 
-  try {
-    const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.categories)) {
-      return normalizeDb(parsed);
+  const redis = getRedisClient();
+  if (redis) {
+    const stored = await redis.get(REDIS_STORE_KEY);
+    if (stored && Array.isArray(stored.categories)) {
+      return normalizeDb(stored);
     }
-  } catch {
-    // Store not created yet
+    return null;
   }
-  return null;
+
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 async function writeDb(db) {
+  if (isNeonConfigured()) {
+    await writeNeonStore(db);
+    return "neon-postgres";
+  }
+
   const redis = getRedisClient();
   if (redis) {
-    try {
-      await redis.set(REDIS_STORE_KEY, db);
-      return "upstash-redis";
-    } catch (err) {
-      console.warn("[warn] Upstash Redis write failed, writing to local file:", err.message);
-    }
+    await redis.set(REDIS_STORE_KEY, db);
+    return "upstash-redis";
   }
-  await fs.writeFile(LOCAL_FALLBACK_FILE, JSON.stringify(db, null, 2), "utf8");
-  return "server-file";
+
+  throw new Error(
+    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
+  );
 }
 
 async function ensureDb() {
@@ -1514,9 +1528,6 @@ async function cmdSeed(flags) {
   const driver = await writeDb(db);
 
   console.log(`\n✓ Himnts Terminal Seed completed (${summary.mode}) via [${driver}]`);
-  if (driver === "server-file") {
-    console.log(`  Store path: ${LOCAL_FALLBACK_FILE}`);
-  }
   console.table([
     { collection: "accounts (RBAC)", total: db.accounts.length, seededNow: seededAccounts.length },
     { collection: "categories", total: db.categories.length, seededNow: summary.added.categories },
@@ -1552,7 +1563,7 @@ async function cmdStatus() {
     user: db.accounts.filter((a) => a.role === "user").length,
   };
   console.log(`\nHimnts Store & RBAC Status`);
-  console.log(`  Driver          : ${driver}${driver === "server-file" ? ` (${LOCAL_FALLBACK_FILE})` : ""}`);
+  console.log(`  Driver          : ${driver}`);
   console.log(
     `  Role Accounts   : admin=${countsByRole.admin} | worker=${countsByRole.worker} | user=${countsByRole.user}`
   );

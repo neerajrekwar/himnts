@@ -39,18 +39,6 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await readAdminDb();
-  const roleAccounts = db.accounts.filter((acc) => acc.role === expectedRole);
-
-  if (roleAccounts.length === 0) {
-    const cliHint =
-      expectedRole === "admin"
-        ? "Complete first-run setup or seed an admin account via terminal CLI."
-        : expectedRole === "worker"
-          ? "No worker accounts are seeded yet. Ask an admin to run: npm run admin:cli -- account create --role worker --email <email> --password <pass>"
-          : "No user account found. Create a new customer account using the Register tab.";
-    return NextResponse.json({ error: cliHint }, { status: 404 });
-  }
-
   const account = db.accounts.find((acc) => acc.email.toLowerCase() === email);
   if (!account) {
     return NextResponse.json(

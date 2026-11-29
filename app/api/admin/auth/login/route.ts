@@ -29,18 +29,6 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await readAdminDb();
-  const adminAccounts = db.accounts.filter((acc) => acc.role === "admin");
-
-  if (adminAccounts.length === 0) {
-    return NextResponse.json(
-      {
-        error:
-          "No admin account exists yet. Seed one via terminal CLI or complete first-run setup below.",
-      },
-      { status: 409 }
-    );
-  }
-
   const account = db.accounts.find((acc) => acc.email.toLowerCase() === email);
   if (!account) {
     return NextResponse.json(
@@ -65,11 +53,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (account.role !== "admin") {
-    const target = account.role === "worker" ? "/wks/login" : "/login";
     return NextResponse.json(
-      {
-        error: `Access restricted to ADMIN accounts. Your account role is ${account.role.toUpperCase()} — sign in at ${target}.`,
-      },
+      { error: "Access restricted to administrator accounts." },
       { status: 403 }
     );
   }

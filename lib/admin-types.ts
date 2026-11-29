@@ -212,5 +212,5 @@ export interface AdminOverviewPayload {
     categoryCount: number;
     packageCount: number;
   }[];
-  storageDriver: "upstash-redis" | "server-file";
+  storageDriver: "neon-postgres" | "upstash-redis";
 }
