@@ -1017,6 +1017,9 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
       ? [...db.workerSupportTickets]
       : [],
     reviews: Array.isArray(db.reviews) ? [...db.reviews] : [],
+    passwordResets: Array.isArray(db.passwordResets)
+      ? [...db.passwordResets]
+      : [],
   };
 }
 
@@ -1107,6 +1110,14 @@ async function writePostgresDb(
   try {
     await client.query("BEGIN");
 
+    const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+    const recentPasswordResets = Array.isArray(db.passwordResets)
+      ? db.passwordResets.filter((rec) => {
+          const created = Date.parse(rec.createdAt);
+          return Number.isFinite(created) && created >= cutoffMs;
+        })
+      : [];
+
     const storePayload = {
       workerServices: normalizedWorkerServices(db),
       workerProfiles: Array.isArray(db.workerProfiles) ? db.workerProfiles : [],
@@ -1115,6 +1126,7 @@ async function writePostgresDb(
         ? db.workerSupportTickets
         : [],
       reviews: Array.isArray(db.reviews) ? db.reviews : [],
+      passwordResets: recentPasswordResets,
       categories: db.categories,
       packages: db.packages,
       blogs: db.blogs,

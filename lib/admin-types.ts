@@ -327,9 +327,22 @@ export interface WorkerSupportTicket {
   updatedAt: string;
 }
 
+export interface UserPasswordResetRecord {
+  id: string;
+  accountId: string;
+  email: string;
+  otpHash: string;
+  tokenHash: string;
+  attempts: number;
+  expiresAt: string;
+  usedAt?: string;
+  createdAt: string;
+}
+
 export interface AdminDatabaseSchema {
   credential: AdminCredentialRecord | null;
   accounts: RoleAccount[];
+  passwordResets?: UserPasswordResetRecord[];
   workerServices: WorkerDecorationService[];
   workerProfiles?: WorkerProfileRecord[];
   workerPayouts?: WorkerPayoutRequest[];
