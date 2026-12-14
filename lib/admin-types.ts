@@ -20,10 +20,18 @@ export interface AdminCategory {
 
 export type PackageStatus = "Active" | "Draft" | "Archived";
 
+export interface AdminPackageGalleryImage {
+  id: string;
+  url: string;
+  alt: string;
+  caption: string;
+}
+
 export interface AdminPackage {
   id: string;
   title: string;
   slug: string;
+  sku?: string;
   categoryId: string;
   categoryName: string;
   price: number;
@@ -32,6 +40,12 @@ export interface AdminPackage {
   spaceRequired: string;
   highlights: string[];
   description: string;
+  coverImageUrl?: string;
+  gallery?: AdminPackageGalleryImage[];
+  photoTag?: string;
+  wallSafety?: string;
+  powerRequired?: string;
+  rentedItemsNote?: string;
   status: PackageStatus;
   isFeatured: boolean;
   sameDayEligible: boolean;
@@ -101,10 +115,31 @@ export interface AdminBooking {
   totalAmount: number;
   couponCode: string;
   paymentStatus: PaymentStatus;
+  paymentMode?: "razorpay_full" | "razorpay_advance" | "pay_after_setup" | string;
+  paidAmount?: number;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySignatureVerified?: boolean;
   status: BookingWorkflowStatus;
   assignedStylist: string;
   notes: string;
   createdAt: string;
+}
+
+export interface CustomerReview {
+  id: string;
+  userId: string;
+  userEmail: string;
+  username: string;
+  customerName: string;
+  neighborhood: string;
+  packageTitle: string;
+  orderId?: string;
+  rating: number;
+  title: string;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface AdminServiceArea {
@@ -155,13 +190,15 @@ export type AdminResourceKey =
   | "coupons"
   | "bookings"
   | "service-areas"
-  | "addons";
+  | "addons"
+  | "reviews";
 
 export type UserRole = "admin" | "user" | "worker";
 
 export interface RoleAccount {
   id: string;
   email: string;
+  username?: string;
   name: string;
   role: UserRole;
   phone: string;
@@ -216,10 +253,88 @@ export interface WorkerPublicProfile {
   services: WorkerDecorationService[];
 }
 
+export type WorkerPayoutMethod = "UPI" | "BANK";
+export type WorkerPayoutStatus = "Processing" | "Settled" | "Rejected";
+
+export interface WorkerDaySchedule {
+  day: "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN";
+  enabled: boolean;
+  slots: string[];
+}
+
+export interface WorkerKitItem {
+  id: string;
+  label: string;
+  ready: boolean;
+}
+
+export interface WorkerProfileRecord {
+  workerId: string;
+  specialty: string;
+  bio: string;
+  experienceYears: number;
+  vehicleType: string;
+  activeZones: string[];
+  acceptingExpress: boolean;
+  maxDailyJobs: number;
+  weeklySchedule: WorkerDaySchedule[];
+  kitChecklist: WorkerKitItem[];
+  payoutMethod: WorkerPayoutMethod;
+  upiId: string;
+  bankAccountHolder: string;
+  bankName: string;
+  bankIfsc: string;
+  bankAccountLast4: string;
+  bankAccountMasked: string;
+  updatedAt: string;
+}
+
+export interface WorkerPayoutRequest {
+  id: string;
+  workerId: string;
+  crewName: string;
+  amount: number;
+  method: WorkerPayoutMethod;
+  destination: string;
+  status: WorkerPayoutStatus;
+  referenceId: string;
+  notes: string;
+  requestedAt: string;
+  processedAt?: string;
+}
+
+export type WorkerSupportCategory =
+  | "PROP_SHORTAGE"
+  | "VENUE_DELAY"
+  | "PAYOUT_QUERY"
+  | "SAFETY_INCIDENT"
+  | "APP_ISSUE";
+
+export type WorkerSupportStatus = "Open" | "In Review" | "Resolved";
+
+export interface WorkerSupportTicket {
+  id: string;
+  workerId: string;
+  crewName: string;
+  workerEmail: string;
+  orderId: string;
+  category: WorkerSupportCategory;
+  priority: "Standard" | "Urgent";
+  subject: string;
+  message: string;
+  status: WorkerSupportStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminDatabaseSchema {
   credential: AdminCredentialRecord | null;
   accounts: RoleAccount[];
   workerServices: WorkerDecorationService[];
+  workerProfiles?: WorkerProfileRecord[];
+  workerPayouts?: WorkerPayoutRequest[];
+  workerSupportTickets?: WorkerSupportTicket[];
+  reviews?: CustomerReview[];
   categories: AdminCategory[];
   packages: AdminPackage[];
   blogs: AdminBlogPost[];

@@ -6,13 +6,19 @@ import { Redis } from "@upstash/redis";
 import { Pool } from "pg";
 
 import type {
+  AdminBooking,
   AdminDatabaseSchema,
   AdminOverviewPayload,
   CategoryGroup,
   RoleAccount,
   UserRole,
+  WorkerDaySchedule,
   WorkerDecorationService,
+  WorkerKitItem,
+  WorkerPayoutRequest,
+  WorkerProfileRecord,
   WorkerPublicProfile,
+  WorkerSupportTicket,
 } from "@/lib/admin-types";
 
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
@@ -69,6 +75,7 @@ async function ensurePostgresSchema(pool: Pool): Promise<void> {
     CREATE TABLE IF NOT EXISTS himnts_accounts (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
+      username TEXT NOT NULL DEFAULT '',
       name TEXT NOT NULL,
       role TEXT NOT NULL CHECK (role IN ('admin', 'user', 'worker')),
       phone TEXT NOT NULL DEFAULT '',
@@ -79,6 +86,10 @@ async function ensurePostgresSchema(pool: Pool): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+  await pool.query(`
+    ALTER TABLE himnts_accounts
+    ADD COLUMN IF NOT EXISTS username TEXT NOT NULL DEFAULT '';
   `);
   globalThis.__himntsPgSchemaReady = true;
 }
@@ -1000,6 +1011,12 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
     credential: db.credential ?? null,
     accounts,
     workerServices,
+    workerProfiles: Array.isArray(db.workerProfiles) ? [...db.workerProfiles] : [],
+    workerPayouts: Array.isArray(db.workerPayouts) ? [...db.workerPayouts] : [],
+    workerSupportTickets: Array.isArray(db.workerSupportTickets)
+      ? [...db.workerSupportTickets]
+      : [],
+    reviews: Array.isArray(db.reviews) ? [...db.reviews] : [],
   };
 }
 
@@ -1014,6 +1031,7 @@ async function readPostgresDb(pool: Pool): Promise<AdminDatabaseSchema> {
     pool.query<{
       id: string;
       email: string;
+      username: string;
       name: string;
       role: UserRole;
       phone: string;
@@ -1024,7 +1042,7 @@ async function readPostgresDb(pool: Pool): Promise<AdminDatabaseSchema> {
       created_at: Date | string;
       updated_at: Date | string;
     }>(
-      `SELECT id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at
+      `SELECT id, email, username, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at
        FROM himnts_accounts
        ORDER BY created_at DESC`
     ),
@@ -1033,6 +1051,7 @@ async function readPostgresDb(pool: Pool): Promise<AdminDatabaseSchema> {
   const accounts: RoleAccount[] = accountsRes.rows.map((row) => ({
     id: row.id,
     email: row.email,
+    username: row.username || "",
     name: row.name,
     role: row.role,
     phone: row.phone || "",
@@ -1090,6 +1109,12 @@ async function writePostgresDb(
 
     const storePayload = {
       workerServices: normalizedWorkerServices(db),
+      workerProfiles: Array.isArray(db.workerProfiles) ? db.workerProfiles : [],
+      workerPayouts: Array.isArray(db.workerPayouts) ? db.workerPayouts : [],
+      workerSupportTickets: Array.isArray(db.workerSupportTickets)
+        ? db.workerSupportTickets
+        : [],
+      reviews: Array.isArray(db.reviews) ? db.reviews : [],
       categories: db.categories,
       packages: db.packages,
       blogs: db.blogs,
@@ -1114,11 +1139,12 @@ async function writePostgresDb(
     for (const acc of normalized.accounts) {
       await client.query(
         `INSERT INTO himnts_accounts
-           (id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11::timestamptz)
+           (id, email, username, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, $12::timestamptz)
          ON CONFLICT (email)
          DO UPDATE SET
            id = EXCLUDED.id,
+           username = EXCLUDED.username,
            name = EXCLUDED.name,
            role = EXCLUDED.role,
            phone = EXCLUDED.phone,
@@ -1130,6 +1156,7 @@ async function writePostgresDb(
         [
           acc.id,
           acc.email.toLowerCase(),
+          acc.username || "",
           acc.name,
           acc.role,
           acc.phone || "",
@@ -1447,4 +1474,230 @@ export function resolveWorkerProfileBySlug(
         slugifyWorkerKey(p.crewName) === target
     ) || null
   );
+}
+
+export const WORKER_DISPATCH_SLOTS = [
+  "11 AM – 1 PM",
+  "2 PM – 4 PM",
+  "5 PM – 7 PM",
+  "8 PM – 10 PM",
+] as const;
+
+export const WORKER_NCR_ZONES = [
+  "Dwarka",
+  "South Delhi",
+  "West Delhi",
+  "Central Delhi",
+  "Gurugram",
+  "Noida",
+  "Faridabad",
+  "Ghaziabad",
+] as const;
+
+export const WORKER_PAYOUT_SHARE = 0.75; // 75% decorator payout share per booking
+
+export function createDefaultWorkerSchedule(): WorkerDaySchedule[] {
+  const days: WorkerDaySchedule["day"][] = [
+    "MON",
+    "TUE",
+    "WED",
+    "THU",
+    "FRI",
+    "SAT",
+    "SUN",
+  ];
+  return days.map((day) => ({
+    day,
+    enabled: true,
+    slots: [...WORKER_DISPATCH_SLOTS],
+  }));
+}
+
+export function createDefaultWorkerKit(): WorkerKitItem[] {
+  return [
+    { id: "kit-3m", label: "3M Wall-Safe Residue-Free Mounting Tape", ready: true },
+    { id: "kit-pump", label: "Dual-Nozzle Electric Balloon Inflator", ready: true },
+    { id: "kit-arch", label: "Collapsible 7ft Weighted Arch Stand", ready: true },
+    { id: "kit-neon", label: "12V LED Neon Power Pack & Extension Cord", ready: true },
+    { id: "kit-ladder", label: "Compact Aluminum Step Ladder", ready: true },
+    { id: "kit-badge", label: "Himnts Verified Crew ID & QR Kit", ready: true },
+  ];
+}
+
+export function getOrBuildWorkerProfile(
+  db: AdminDatabaseSchema,
+  account: { id: string; name: string; crewName?: string }
+): WorkerProfileRecord {
+  const existing = (db.workerProfiles ?? []).find(
+    (p) => p.workerId === account.id
+  );
+  if (existing) {
+    return existing;
+  }
+
+  const slug = getWorkerSlug(account);
+  const crewServices = normalizedWorkerServices(db).filter(
+    (s) =>
+      s.workerId === account.id ||
+      s.workerSlug === slug ||
+      (account.crewName &&
+        s.crewName.toLowerCase() === account.crewName.toLowerCase())
+  );
+  const inferredZones = Array.from(
+    new Set(crewServices.flatMap((s) => s.serviceZones).filter(Boolean))
+  );
+  const inferredCategories = Array.from(
+    new Set(crewServices.map((s) => s.category).filter(Boolean))
+  );
+
+  return {
+    workerId: account.id,
+    specialty:
+      inferredCategories.join(" · ") ||
+      "Balloon Arches · Sequin Backdrops · Wall-Safe Neon",
+    bio: `Verified Himnts field decoration specialist operating across Delhi NCR with 90-minute express setup compliance and zero-residue wall installation.`,
+    experienceYears: 4,
+    vehicleType: "Compact Crew Van (7ft Stand Capacity)",
+    activeZones:
+      inferredZones.length > 0
+        ? inferredZones
+        : ["Dwarka", "South Delhi", "Gurugram"],
+    acceptingExpress: true,
+    maxDailyJobs: 4,
+    weeklySchedule: createDefaultWorkerSchedule(),
+    kitChecklist: createDefaultWorkerKit(),
+    payoutMethod: "UPI",
+    upiId: "",
+    bankAccountHolder: account.name,
+    bankName: "",
+    bankIfsc: "",
+    bankAccountLast4: "",
+    bankAccountMasked: "",
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function getWorkerCrewBookings(
+  db: AdminDatabaseSchema,
+  account: { role: UserRole; crewName?: string; name?: string }
+): AdminBooking[] {
+  const crewName = (account.crewName || "").trim().toLowerCase();
+  if (account.role === "admin" || !crewName) {
+    return db.bookings;
+  }
+  return db.bookings.filter((b) => {
+    const assigned = b.assignedStylist.trim().toLowerCase();
+    return assigned === crewName || assigned.includes(crewName);
+  });
+}
+
+export function computeWorkerEarnings(
+  db: AdminDatabaseSchema,
+  account: { id: string; role: UserRole; crewName?: string; name?: string }
+): {
+  payoutRatePercent: number;
+  grossCompletedValue: number;
+  totalEarned: number;
+  pendingPipeline: number;
+  totalSettled: number;
+  processingWithdrawals: number;
+  availableBalance: number;
+  completedJobsCount: number;
+  activeJobsCount: number;
+  jobLedger: {
+    id: string;
+    orderId: string;
+    packageTitle: string;
+    eventDate: string;
+    area: string;
+    status: AdminBooking["status"];
+    bookingTotal: number;
+    workerShare: number;
+    eligibleForPayout: boolean;
+  }[];
+  payoutRequests: WorkerPayoutRequest[];
+} {
+  const crewBookings = getWorkerCrewBookings(db, account);
+  const completedJobs = crewBookings.filter(
+    (b) =>
+      (b.status === "Completed" || b.status === "Pickup Pending") &&
+      b.paymentStatus !== "Refunded"
+  );
+  const activeJobs = crewBookings.filter(
+    (b) =>
+      b.status === "Confirmed" ||
+      b.status === "Stylist Assigned" ||
+      b.status === "In Progress"
+  );
+
+  const grossCompletedValue = completedJobs.reduce(
+    (sum, b) => sum + b.totalAmount,
+    0
+  );
+  const totalEarned = Math.round(grossCompletedValue * WORKER_PAYOUT_SHARE);
+  const pendingPipeline = Math.round(
+    activeJobs.reduce((sum, b) => sum + b.totalAmount, 0) * WORKER_PAYOUT_SHARE
+  );
+
+  const payoutRequests = (db.workerPayouts ?? [])
+    .filter((p) =>
+      account.role === "admin" ? true : p.workerId === account.id
+    )
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+
+  const totalSettled = payoutRequests
+    .filter((p) => p.status === "Settled")
+    .reduce((sum, p) => sum + p.amount, 0);
+  const processingWithdrawals = payoutRequests
+    .filter((p) => p.status === "Processing")
+    .reduce((sum, p) => sum + p.amount, 0);
+
+  const availableBalance = Math.max(
+    0,
+    totalEarned - totalSettled - processingWithdrawals
+  );
+
+  const jobLedger = crewBookings
+    .filter((b) => b.status !== "Cancelled")
+    .map((b) => {
+      const eligibleForPayout =
+        (b.status === "Completed" || b.status === "Pickup Pending") &&
+        b.paymentStatus !== "Refunded";
+      return {
+        id: b.id,
+        orderId: b.orderId,
+        packageTitle: b.packageTitle,
+        eventDate: b.eventDate,
+        area: b.area,
+        status: b.status,
+        bookingTotal: b.totalAmount,
+        workerShare: Math.round(b.totalAmount * WORKER_PAYOUT_SHARE),
+        eligibleForPayout,
+      };
+    });
+
+  return {
+    payoutRatePercent: Math.round(WORKER_PAYOUT_SHARE * 100),
+    grossCompletedValue,
+    totalEarned,
+    pendingPipeline,
+    totalSettled,
+    processingWithdrawals,
+    availableBalance,
+    completedJobsCount: completedJobs.length,
+    activeJobsCount: activeJobs.length,
+    jobLedger,
+    payoutRequests,
+  };
+}
+
+export function getWorkerSupportTickets(
+  db: AdminDatabaseSchema,
+  account: { id: string; role: UserRole }
+): WorkerSupportTicket[] {
+  return (db.workerSupportTickets ?? [])
+    .filter((t) =>
+      account.role === "admin" ? true : t.workerId === account.id
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

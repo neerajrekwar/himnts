@@ -115,12 +115,20 @@ export default function WorkerLoginPage() {
             </div>
 
             <div>
-              <label
-                className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5"
-                htmlFor="worker-password"
-              >
-                CREW PASSWORD
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#111111]"
+                  htmlFor="worker-password"
+                >
+                  CREW PASSWORD
+                </label>
+                <Link
+                  className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00] hover:text-[#111111] underline underline-offset-4"
+                  href="/wks/reset-password"
+                >
+                  RESET PASSWORD?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -170,7 +178,13 @@ export default function WorkerLoginPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
 
-            <div className="border-t border-[#111111] pt-4 flex items-center justify-between font-mono text-[11px] uppercase">
+            <div className="border-t border-[#111111] pt-4 flex items-center justify-between gap-2 font-mono text-[11px] uppercase">
+              <Link
+                className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
+                href="/wks/reset-password"
+              >
+                FORGOT PASS
+              </Link>
               <Link
                 className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
                 href="/login"
@@ -181,7 +195,7 @@ export default function WorkerLoginPage() {
                 className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
                 href="/admin/login"
               >
-                ADMIN (/admin/login)
+                ADMIN
               </Link>
             </div>
           </form>
