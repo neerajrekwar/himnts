@@ -1,18 +1,87 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
 import { Redis } from "@upstash/redis";
+import { Pool } from "pg";
 
 import type {
   AdminDatabaseSchema,
   AdminOverviewPayload,
   CategoryGroup,
+  RoleAccount,
+  UserRole,
+  WorkerDecorationService,
+  WorkerPublicProfile,
 } from "@/lib/admin-types";
-import {
-  isNeonConfigured,
-  readNeonStore,
-  writeNeonStore,
-} from "@/lib/neon-store.mjs";
-import { deriveAccountUsername } from "@/lib/user-portal";
 
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
+const PG_STORE_KEY = "himnts:cms:v1";
+const LOCAL_FALLBACK_FILE = path.join(os.tmpdir(), "himnts-admin-store.json");
+
+declare global {
+  var __himntsAdminDbCache: AdminDatabaseSchema | undefined;
+  var __himntsAdminDbMtimeMs: number | undefined;
+  var __himntsPgPool: Pool | undefined;
+  var __himntsPgSchemaReady: boolean | undefined;
+}
+
+function getPostgresPool(): Pool | null {
+  const rawUrl = process.env.DATABASE_URL?.trim();
+  if (!rawUrl) return null;
+  if (globalThis.__himntsPgPool) return globalThis.__himntsPgPool;
+
+  try {
+    const parsed = new URL(rawUrl);
+    const isLocal =
+      parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    const pool = new Pool({
+      host: parsed.hostname,
+      port: parsed.port ? Number(parsed.port) : 5432,
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      database: parsed.pathname.replace(/^\//, ""),
+      max: 5,
+      connectionTimeoutMillis: 15000,
+      ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
+    });
+    pool.on("error", (err) => {
+      console.error("Unexpected error on idle PostgreSQL client:", err.message);
+    });
+    globalThis.__himntsPgPool = pool;
+    return pool;
+  } catch (err) {
+    console.error("Invalid DATABASE_URL format:", err);
+    return null;
+  }
+}
+
+async function ensurePostgresSchema(pool: Pool): Promise<void> {
+  if (globalThis.__himntsPgSchemaReady) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS himnts_store (
+      store_key TEXT PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS himnts_accounts (
+      id TEXT PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('admin', 'user', 'worker')),
+      phone TEXT NOT NULL DEFAULT '',
+      crew_name TEXT NOT NULL DEFAULT '',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      salt TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  globalThis.__himntsPgSchemaReady = true;
+}
 
 function getRedisClient(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
@@ -21,12 +90,147 @@ function getRedisClient(): Redis | null {
   return new Redis({ url, token });
 }
 
-export function getStorageDriver(): "neon-postgres" | "upstash-redis" {
-  if (isNeonConfigured()) return "neon-postgres";
-  if (getRedisClient()) return "upstash-redis";
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+export function getStorageDriver():
+  | "neon-postgres"
+  | "upstash-redis"
+  | "server-file" {
+  if (getPostgresPool()) return "neon-postgres";
+  return getRedisClient() ? "upstash-redis" : "server-file";
+}
+
+function createDefaultWorkerServices(now: string): WorkerDecorationService[] {
+  return [
+    {
+      id: "ws-vikram-chrome-arch",
+      workerId: "crew-vikram-team-a",
+      workerSlug: "vikram-team-a",
+      workerName: "Vikram Field Lead",
+      crewName: "Vikram & Team A",
+      sku: "PRO-VA-01",
+      title: "Precision Rose-Gold Chrome Arch & Sequin Wall",
+      category: "Birthday & Milestone",
+      price: 2499,
+      mrp: 3200,
+      setupDuration: "60 MIN",
+      spaceRequired: "8ft x 8ft wall",
+      inclusions: [
+        "160 Double-Stuffed Chrome Balloons",
+        "Rose-Gold Kinetic Sequin Backdrop",
+        "Warm-White LED Neon Sign (Rented)",
+        "Residue-Free 3M Wall Mounting",
+      ],
+      description:
+        "Signature precision installation executed personally by Vikram & Team A with color-matched double-stuffed chrome balloons and zero wall damage.",
+      serviceZones: ["Dwarka", "South Delhi", "West Delhi", "Gurugram"],
+      sameDayAvailable: true,
+      isActive: true,
+      updatedAt: now,
+    },
+    {
+      id: "ws-vikram-baby-pastel",
+      workerId: "crew-vikram-team-a",
+      workerSlug: "vikram-team-a",
+      workerName: "Vikram Field Lead",
+      crewName: "Vikram & Team A",
+      sku: "PRO-VA-02",
+      title: "Pastel Cloud Organic Arch & Welcome Baby Stand",
+      category: "Baby Welcome",
+      price: 3299,
+      mrp: 4200,
+      setupDuration: "75 MIN",
+      spaceRequired: "8ft x 8ft wall",
+      inclusions: [
+        "180 Ivory, Sage & Blush Balloons",
+        "Curved Ribbed Acrylic Stand (Rented)",
+        "Custom Vinyl Name Decal",
+        "Dried Pampas & Uplight Pair",
+      ],
+      description:
+        "Architectural matte-pastel Welcome Baby and Baby Shower setup engineered for bright apartment living rooms with freestanding weighted stands.",
+      serviceZones: ["Dwarka", "South Delhi", "Hauz Khas", "Gurugram"],
+      sameDayAvailable: true,
+      isActive: true,
+      updatedAt: now,
+    },
+    {
+      id: "ws-vikram-haldi-ring",
+      workerId: "crew-vikram-team-a",
+      workerSlug: "vikram-team-a",
+      workerName: "Vikram Field Lead",
+      crewName: "Vikram & Team A",
+      sku: "PRO-VA-03",
+      title: "Intimate Home Marigold & Brass Ring Haldi",
+      category: "Wedding & Haldi",
+      price: 5199,
+      mrp: 6500,
+      setupDuration: "90 MIN",
+      spaceRequired: "10ft x 8ft area",
+      inclusions: [
+        "7ft Freestanding Brass Floral Ring",
+        "Fresh Orange & Yellow Marigold Drapes",
+        "Ivory Sheer Curtain + Fairy Lights",
+        "2 Brass Urlis with Rose Petals",
+      ],
+      description:
+        "Freestanding home Haldi focal backdrop crafted by Vikram's wedding rigging crew — zero wall nails, fresh mandi flowers, 24h pickup included.",
+      serviceZones: ["Dwarka", "South Delhi", "West Delhi", "Noida"],
+      sameDayAvailable: true,
+      isActive: true,
+      updatedAt: now,
+    },
+    {
+      id: "ws-sonia-candlelight",
+      workerId: "crew-sonia-team-c",
+      workerSlug: "sonia-team-c",
+      workerName: "Sonia Kapoor",
+      crewName: "Sonia & Team C",
+      sku: "PRO-SC-01",
+      title: "Candlelight Canopy & Fresh Rose Anniversary Suite",
+      category: "Anniversary & Proposal",
+      price: 2899,
+      mrp: 3899,
+      setupDuration: "70 MIN",
+      spaceRequired: "Bedroom / Suite",
+      inclusions: [
+        "Warm Fairy Light Canopy Drape",
+        "24 Flickering Glass LED Pillar Candles",
+        "Fresh Rose Petal Bed & Aisle Trail",
+        "30 Champagne Ceiling Balloons",
+      ],
+      description:
+        "Discreet surprise room transformation by Sonia & Team C — tailored for romantic anniversaries, suite proposals, and intimate evening dinners.",
+      serviceZones: ["Gurugram DLF", "South Delhi", "Vasant Kunj"],
+      sameDayAvailable: true,
+      isActive: true,
+      updatedAt: now,
+    },
+    {
+      id: "ws-deepak-inauguration",
+      workerId: "crew-deepak-team-b",
+      workerSlug: "deepak-team-b",
+      workerName: "Deepak Rawat",
+      crewName: "Deepak & Team B",
+      sku: "PRO-DB-01",
+      title: "Storefront Inauguration Chrome Arch & Ribbon Kit",
+      category: "Corporate & Inauguration",
+      price: 4299,
+      mrp: 5400,
+      setupDuration: "75 MIN",
+      spaceRequired: "Storefront / Lobby",
+      inclusions: [
+        "14ft Brand-Color Chrome Entrance Arch",
+        "Velvet Stanchion Ribbon-Cutting Stand",
+        "Ceremonial Brass Scissors + Satin Ribbon",
+        "Fresh Marigold Entrance Toran",
+      ],
+      description:
+        "Early-morning retail, clinic, and office inauguration installation completed prior to opening bell across South Delhi & NCR commercial hubs.",
+      serviceZones: ["Greater Kailash", "South Delhi", "Cyber City", "Noida"],
+      sameDayAvailable: true,
+      isActive: true,
+      updatedAt: now,
+    },
+  ];
 }
 
 function createInitialSeed(): AdminDatabaseSchema {
@@ -34,6 +238,7 @@ function createInitialSeed(): AdminDatabaseSchema {
   return {
     credential: null,
     accounts: [],
+    workerServices: createDefaultWorkerServices(now),
     categories: [
       {
         id: "cat-birthday",
@@ -756,17 +961,11 @@ function createInitialSeed(): AdminDatabaseSchema {
       fullRefundHours: 24,
       updatedAt: now,
     },
-    reviews: [],
   };
 }
 
 function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
-  const accounts = (Array.isArray(db.accounts) ? [...db.accounts] : []).map(
-    (acc) => ({
-      ...acc,
-      username: deriveAccountUsername(acc.name, acc.email, acc.username),
-    })
-  );
+  const accounts = Array.isArray(db.accounts) ? [...db.accounts] : [];
 
   // Seamlessly migrate any legacy single admin credential into accounts[]
   if (db.credential && db.credential.email && db.credential.hash && db.credential.salt) {
@@ -778,7 +977,6 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
       accounts.unshift({
         id: "acc-admin-primary",
         email: legacyEmail,
-        username: deriveAccountUsername("Himnts Admin", legacyEmail),
         name: "Himnts Admin",
         role: "admin",
         phone: "",
@@ -792,59 +990,270 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
     }
   }
 
+  const workerServices =
+    Array.isArray(db.workerServices) && db.workerServices.length > 0
+      ? [...db.workerServices]
+      : createDefaultWorkerServices(new Date().toISOString());
+
   return {
     ...db,
     credential: db.credential ?? null,
     accounts,
-    reviews: Array.isArray(db.reviews) ? db.reviews : [],
+    workerServices,
   };
 }
 
+async function readPostgresDb(pool: Pool): Promise<AdminDatabaseSchema> {
+  await ensurePostgresSchema(pool);
+
+  const [storeRes, accountsRes] = await Promise.all([
+    pool.query<{ data: Omit<AdminDatabaseSchema, "accounts" | "credential"> }>(
+      "SELECT data FROM himnts_store WHERE store_key = $1",
+      [PG_STORE_KEY]
+    ),
+    pool.query<{
+      id: string;
+      email: string;
+      name: string;
+      role: UserRole;
+      phone: string;
+      crew_name: string;
+      is_active: boolean;
+      salt: string;
+      hash: string;
+      created_at: Date | string;
+      updated_at: Date | string;
+    }>(
+      `SELECT id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at
+       FROM himnts_accounts
+       ORDER BY created_at DESC`
+    ),
+  ]);
+
+  const accounts: RoleAccount[] = accountsRes.rows.map((row) => ({
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    phone: row.phone || "",
+    crewName: row.crew_name || "",
+    isActive: Boolean(row.is_active),
+    salt: row.salt,
+    hash: row.hash,
+    createdAt:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at),
+    updatedAt:
+      row.updated_at instanceof Date
+        ? row.updated_at.toISOString()
+        : String(row.updated_at),
+  }));
+
+  const primaryAdmin = accounts.find((a) => a.role === "admin");
+  const credential = primaryAdmin
+    ? {
+        email: primaryAdmin.email,
+        salt: primaryAdmin.salt,
+        hash: primaryAdmin.hash,
+        createdAt: primaryAdmin.createdAt,
+      }
+    : null;
+
+  const storedData = storeRes.rows[0]?.data;
+  if (storedData && Array.isArray(storedData.categories)) {
+    return normalizeAdminDb({
+      ...storedData,
+      credential,
+      accounts,
+    } as AdminDatabaseSchema);
+  }
+
+  const seeded = createInitialSeed();
+  const initialDb: AdminDatabaseSchema = {
+    ...seeded,
+    credential,
+    accounts,
+  };
+  await writePostgresDb(pool, initialDb);
+  return initialDb;
+}
+
+async function writePostgresDb(
+  pool: Pool,
+  db: AdminDatabaseSchema
+): Promise<void> {
+  await ensurePostgresSchema(pool);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const storePayload = {
+      workerServices: normalizedWorkerServices(db),
+      categories: db.categories,
+      packages: db.packages,
+      blogs: db.blogs,
+      coupons: db.coupons,
+      bookings: db.bookings,
+      serviceAreas: db.serviceAreas,
+      addons: db.addons,
+      settings: db.settings,
+    };
+
+    await client.query(
+      `INSERT INTO himnts_store (store_key, data, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (store_key)
+       DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      [PG_STORE_KEY, JSON.stringify(storePayload)]
+    );
+
+    const normalized = normalizeAdminDb(db);
+    const keepIds = normalized.accounts.map((acc) => acc.id);
+
+    for (const acc of normalized.accounts) {
+      await client.query(
+        `INSERT INTO himnts_accounts
+           (id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11::timestamptz)
+         ON CONFLICT (email)
+         DO UPDATE SET
+           id = EXCLUDED.id,
+           name = EXCLUDED.name,
+           role = EXCLUDED.role,
+           phone = EXCLUDED.phone,
+           crew_name = EXCLUDED.crew_name,
+           is_active = EXCLUDED.is_active,
+           salt = EXCLUDED.salt,
+           hash = EXCLUDED.hash,
+           updated_at = EXCLUDED.updated_at`,
+        [
+          acc.id,
+          acc.email.toLowerCase(),
+          acc.name,
+          acc.role,
+          acc.phone || "",
+          acc.crewName || "",
+          Boolean(acc.isActive),
+          acc.salt,
+          acc.hash,
+          acc.createdAt || new Date().toISOString(),
+          acc.updatedAt || new Date().toISOString(),
+        ]
+      );
+    }
+
+    if (keepIds.length === 0) {
+      await client.query("DELETE FROM himnts_accounts");
+    } else {
+      await client.query(
+        "DELETE FROM himnts_accounts WHERE NOT (id = ANY($1::text[]))",
+        [keepIds]
+      );
+    }
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export async function readAdminDb(): Promise<AdminDatabaseSchema> {
-  if (isNeonConfigured()) {
-    const stored = await readNeonStore();
-    if (stored && Array.isArray(stored.categories)) {
-      return normalizeAdminDb(stored as AdminDatabaseSchema);
+  const pgPool = getPostgresPool();
+  if (pgPool) {
+    try {
+      const db = await readPostgresDb(pgPool);
+      globalThis.__himntsAdminDbCache = db;
+      return db;
+    } catch (err) {
+      console.error("Neon PostgreSQL read failed:", err);
+      throw new Error("Database read failed. Please try again later.", {
+        cause: err,
+      });
     }
-    const seeded = createInitialSeed();
-    if (stored && Array.isArray(stored.accounts) && stored.accounts.length > 0) {
-      seeded.accounts = stored.accounts;
-    }
-    await writeNeonStore(seeded);
-    return seeded;
   }
 
   const redis = getRedisClient();
   if (redis) {
-    const stored = await redis.get<AdminDatabaseSchema>(REDIS_STORE_KEY);
-    if (stored && Array.isArray(stored.categories)) {
-      return normalizeAdminDb(stored);
+    try {
+      const stored = await redis.get<AdminDatabaseSchema>(REDIS_STORE_KEY);
+      if (stored && Array.isArray(stored.categories)) {
+        const normalized = normalizeAdminDb(stored);
+        globalThis.__himntsAdminDbCache = normalized;
+        return normalized;
+      }
+      const seeded = createInitialSeed();
+      await redis.set(REDIS_STORE_KEY, seeded);
+      globalThis.__himntsAdminDbCache = seeded;
+      return seeded;
+    } catch {
+      // Fall through to local fallback if Redis credentials fail
     }
-    const seeded = createInitialSeed();
-    await redis.set(REDIS_STORE_KEY, seeded);
-    return seeded;
   }
 
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+  try {
+    const stat = await fs.stat(LOCAL_FALLBACK_FILE);
+    if (
+      globalThis.__himntsAdminDbCache &&
+      globalThis.__himntsAdminDbMtimeMs === stat.mtimeMs
+    ) {
+      return globalThis.__himntsAdminDbCache;
+    }
+    const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
+    const parsed = JSON.parse(raw) as AdminDatabaseSchema;
+    if (parsed && Array.isArray(parsed.categories)) {
+      const normalized = normalizeAdminDb(parsed);
+      globalThis.__himntsAdminDbCache = normalized;
+      globalThis.__himntsAdminDbMtimeMs = stat.mtimeMs;
+      return normalized;
+    }
+  } catch {
+    if (globalThis.__himntsAdminDbCache) {
+      return globalThis.__himntsAdminDbCache;
+    }
+    // First boot — create initial seed
+  }
+
+  const seeded = createInitialSeed();
+  await writeAdminDb(seeded);
+  return seeded;
 }
 
 export async function writeAdminDb(db: AdminDatabaseSchema): Promise<void> {
-  if (isNeonConfigured()) {
-    await writeNeonStore(db);
-    return;
+  globalThis.__himntsAdminDbCache = db;
+
+  const pgPool = getPostgresPool();
+  if (pgPool) {
+    try {
+      await writePostgresDb(pgPool, db);
+      return;
+    } catch (err) {
+      console.error("Neon PostgreSQL write failed:", err);
+      throw new Error("Database write failed. Please try again later.", {
+        cause: err,
+      });
+    }
   }
 
   const redis = getRedisClient();
   if (redis) {
-    await redis.set(REDIS_STORE_KEY, db);
-    return;
+    try {
+      await redis.set(REDIS_STORE_KEY, db);
+      return;
+    } catch {
+      // Fall through to file persistence
+    }
   }
-
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+  await fs.writeFile(LOCAL_FALLBACK_FILE, JSON.stringify(db, null, 2), "utf8");
+  try {
+    const stat = await fs.stat(LOCAL_FALLBACK_FILE);
+    globalThis.__himntsAdminDbMtimeMs = stat.mtimeMs;
+  } catch {
+    globalThis.__himntsAdminDbMtimeMs = undefined;
+  }
 }
 
 export async function buildAdminOverview(): Promise<AdminOverviewPayload> {
@@ -900,4 +1309,142 @@ export async function buildAdminOverview(): Promise<AdminOverviewPayload> {
     categorySummary,
     storageDriver: getStorageDriver(),
   };
+}
+
+function normalizedWorkerServices(db: AdminDatabaseSchema): WorkerDecorationService[] {
+  return Array.isArray(db.workerServices) && db.workerServices.length > 0
+    ? db.workerServices
+    : createDefaultWorkerServices(new Date().toISOString());
+}
+
+export function slugifyWorkerKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+}
+
+export function getWorkerSlug(account: {
+  id: string;
+  name: string;
+  crewName?: string;
+}): string {
+  return (
+    slugifyWorkerKey(account.crewName || "") ||
+    slugifyWorkerKey(account.name || "") ||
+    slugifyWorkerKey(account.id)
+  );
+}
+
+export function listWorkerProfiles(db: AdminDatabaseSchema): WorkerPublicProfile[] {
+  const services = normalizedWorkerServices(db).filter((s) => s.isActive);
+  const workerAccounts = db.accounts.filter(
+    (a) => a.role === "worker" && a.isActive
+  );
+
+  const profileMap = new Map<string, WorkerPublicProfile>();
+
+  // 1. Seed profiles from active registered worker accounts first
+  for (const acc of workerAccounts) {
+    const slug = getWorkerSlug(acc);
+    const crewLabel = acc.crewName || acc.name;
+    const matchedServices = services.filter(
+      (s) =>
+        s.workerId === acc.id ||
+        s.workerSlug === slug ||
+        s.crewName.toLowerCase() === crewLabel.toLowerCase()
+    );
+    const matchedBookings = db.bookings.filter(
+      (b) =>
+        b.assignedStylist.toLowerCase() === crewLabel.toLowerCase() ||
+        b.assignedStylist.toLowerCase().includes(crewLabel.toLowerCase())
+    );
+    const zones = Array.from(
+      new Set(
+        matchedServices.flatMap((s) => s.serviceZones).filter(Boolean)
+      )
+    );
+    const categories = Array.from(
+      new Set(matchedServices.map((s) => s.category).filter(Boolean))
+    );
+
+    profileMap.set(slug, {
+      id: acc.id,
+      slug,
+      name: acc.name,
+      crewName: crewLabel,
+      phone: acc.phone || "+91 98100 00000",
+      specialty:
+        categories.join(" · ") || "Balloon Arches · Backdrop Styling",
+      zones:
+        zones.length > 0 ? zones : ["Dwarka", "South Delhi", "Gurugram", "Noida"],
+      completedJobs: matchedBookings.filter((b) => b.status === "Completed")
+        .length,
+      activeJobs: matchedBookings.filter(
+        (b) =>
+          b.status === "Confirmed" ||
+          b.status === "Stylist Assigned" ||
+          b.status === "In Progress"
+      ).length,
+      services: matchedServices,
+    });
+  }
+
+  // 2. Include seeded showcase decorator crews that have services even if no account exists yet
+  for (const svc of services) {
+    const slug = svc.workerSlug || slugifyWorkerKey(svc.crewName);
+    if (!slug || profileMap.has(slug)) continue;
+    const crewServices = services.filter((s) => s.workerSlug === slug);
+    const matchedBookings = db.bookings.filter(
+      (b) => b.assignedStylist.toLowerCase() === svc.crewName.toLowerCase()
+    );
+    const zones = Array.from(
+      new Set(crewServices.flatMap((s) => s.serviceZones).filter(Boolean))
+    );
+    const categories = Array.from(
+      new Set(crewServices.map((s) => s.category).filter(Boolean))
+    );
+
+    profileMap.set(slug, {
+      id: svc.workerId,
+      slug,
+      name: svc.workerName,
+      crewName: svc.crewName,
+      phone: "+91 98100 00000",
+      specialty: categories.join(" · ") || "Event & Balloon Styling",
+      zones: zones.length > 0 ? zones : ["Delhi NCR"],
+      completedJobs: matchedBookings.filter((b) => b.status === "Completed")
+        .length,
+      activeJobs: matchedBookings.filter(
+        (b) =>
+          b.status === "Confirmed" ||
+          b.status === "Stylist Assigned" ||
+          b.status === "In Progress"
+      ).length,
+      services: crewServices,
+    });
+  }
+
+  return Array.from(profileMap.values());
+}
+
+export function resolveWorkerProfileBySlug(
+  db: AdminDatabaseSchema,
+  rawSlug: string
+): WorkerPublicProfile | null {
+  const target = slugifyWorkerKey(decodeURIComponent(rawSlug || ""));
+  if (!target) return null;
+  const profiles = listWorkerProfiles(db);
+  return (
+    profiles.find(
+      (p) =>
+        p.slug === target ||
+        slugifyWorkerKey(p.id) === target ||
+        slugifyWorkerKey(p.name) === target ||
+        slugifyWorkerKey(p.crewName) === target
+    ) || null
+  );
 }

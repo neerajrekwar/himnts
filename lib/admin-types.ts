@@ -20,18 +20,10 @@ export interface AdminCategory {
 
 export type PackageStatus = "Active" | "Draft" | "Archived";
 
-export interface AdminPackageGalleryImage {
-  id: string;
-  url: string;
-  alt: string;
-  caption: string;
-}
-
 export interface AdminPackage {
   id: string;
   title: string;
   slug: string;
-  sku?: string;
   categoryId: string;
   categoryName: string;
   price: number;
@@ -40,12 +32,6 @@ export interface AdminPackage {
   spaceRequired: string;
   highlights: string[];
   description: string;
-  coverImageUrl?: string;
-  gallery?: AdminPackageGalleryImage[];
-  photoTag?: string;
-  wallSafety?: string;
-  powerRequired?: string;
-  rentedItemsNote?: string;
   status: PackageStatus;
   isFeatured: boolean;
   sameDayEligible: boolean;
@@ -115,11 +101,6 @@ export interface AdminBooking {
   totalAmount: number;
   couponCode: string;
   paymentStatus: PaymentStatus;
-  paymentMode?: "razorpay_advance" | "razorpay_full" | "pay_after_setup";
-  paidAmount?: number;
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
-  razorpaySignatureVerified?: boolean;
   status: BookingWorkflowStatus;
   assignedStylist: string;
   notes: string;
@@ -174,15 +155,13 @@ export type AdminResourceKey =
   | "coupons"
   | "bookings"
   | "service-areas"
-  | "addons"
-  | "reviews";
+  | "addons";
 
 export type UserRole = "admin" | "user" | "worker";
 
 export interface RoleAccount {
   id: string;
   email: string;
-  username?: string;
   name: string;
   role: UserRole;
   phone: string;
@@ -196,22 +175,6 @@ export interface RoleAccount {
 
 export type PublicRoleAccount = Omit<RoleAccount, "salt" | "hash">;
 
-export interface CustomerReview {
-  id: string;
-  userId: string;
-  userEmail: string;
-  username: string;
-  customerName: string;
-  neighborhood: string;
-  packageTitle: string;
-  orderId?: string;
-  rating: number;
-  title: string;
-  comment: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface AdminCredentialRecord {
   email: string;
   salt: string;
@@ -219,9 +182,44 @@ export interface AdminCredentialRecord {
   createdAt: string;
 }
 
+export interface WorkerDecorationService {
+  id: string;
+  workerId: string;
+  workerSlug: string;
+  workerName: string;
+  crewName: string;
+  sku: string;
+  title: string;
+  category: string;
+  price: number;
+  mrp: number;
+  setupDuration: string;
+  spaceRequired: string;
+  inclusions: string[];
+  description: string;
+  serviceZones: string[];
+  sameDayAvailable: boolean;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export interface WorkerPublicProfile {
+  id: string;
+  slug: string;
+  name: string;
+  crewName: string;
+  phone: string;
+  specialty: string;
+  zones: string[];
+  completedJobs: number;
+  activeJobs: number;
+  services: WorkerDecorationService[];
+}
+
 export interface AdminDatabaseSchema {
   credential: AdminCredentialRecord | null;
   accounts: RoleAccount[];
+  workerServices: WorkerDecorationService[];
   categories: AdminCategory[];
   packages: AdminPackage[];
   blogs: AdminBlogPost[];
@@ -229,7 +227,6 @@ export interface AdminDatabaseSchema {
   bookings: AdminBooking[];
   serviceAreas: AdminServiceArea[];
   addons: AdminAddon[];
-  reviews?: CustomerReview[];
   settings: AdminSiteSettings;
 }
 
@@ -250,5 +247,5 @@ export interface AdminOverviewPayload {
     categoryCount: number;
     packageCount: number;
   }[];
-  storageDriver: "neon-postgres" | "upstash-redis";
+  storageDriver: "neon-postgres" | "upstash-redis" | "server-file";
 }

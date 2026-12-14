@@ -16,18 +16,18 @@
 
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { Redis } from "@upstash/redis";
-
-import {
-  isNeonConfigured,
-  readNeonStore,
-  writeNeonStore,
-} from "../lib/neon-store.mjs";
+import { Pool } from "pg";
 
 const REDIS_STORE_KEY = "himnts:admin:cms:v1";
+const PG_STORE_KEY = "himnts:cms:v1";
+const LOCAL_FALLBACK_FILE = path.join(os.tmpdir(), "himnts-admin-store.json");
+let pgPoolInstance = null;
+let pgSchemaReady = false;
 
 const RESOURCE_MAP = {
   accounts: "accounts",
@@ -95,6 +95,58 @@ async function loadEnvFiles() {
   }
 }
 
+function getPostgresPool() {
+  const rawUrl = process.env.DATABASE_URL?.trim();
+  if (!rawUrl) return null;
+  if (pgPoolInstance) return pgPoolInstance;
+  try {
+    const parsed = new URL(rawUrl);
+    const isLocal =
+      parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    pgPoolInstance = new Pool({
+      host: parsed.hostname,
+      port: parsed.port ? Number(parsed.port) : 5432,
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      database: parsed.pathname.replace(/^\//, ""),
+      max: 3,
+      connectionTimeoutMillis: 15000,
+      ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
+    });
+    return pgPoolInstance;
+  } catch (err) {
+    console.warn("[warn] Invalid DATABASE_URL:", err.message);
+    return null;
+  }
+}
+
+async function ensurePostgresSchema(pool) {
+  if (pgSchemaReady) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS himnts_store (
+      store_key TEXT PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS himnts_accounts (
+      id TEXT PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('admin', 'user', 'worker')),
+      phone TEXT NOT NULL DEFAULT '',
+      crew_name TEXT NOT NULL DEFAULT '',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      salt TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  pgSchemaReady = true;
+}
+
 function getRedisClient() {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
@@ -103,11 +155,8 @@ function getRedisClient() {
 }
 
 function getStorageDriver() {
-  if (isNeonConfigured()) return "neon-postgres";
-  if (getRedisClient()) return "upstash-redis";
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+  if (getPostgresPool()) return "neon-postgres";
+  return getRedisClient() ? "upstash-redis" : "server-file";
 }
 
 function slugify(text) {
@@ -1030,48 +1079,163 @@ function upsertRoleAccount(db, { role, email, password, name, phone, crewName, i
 }
 
 async function readDb() {
-  if (isNeonConfigured()) {
-    const stored = await readNeonStore();
-    if (stored && Array.isArray(stored.categories)) {
-      return normalizeDb(stored);
-    }
-    if (stored && Array.isArray(stored.accounts) && stored.accounts.length > 0) {
-      const seeded = createInitialSeed();
-      seeded.accounts = stored.accounts;
-      return normalizeDb(seeded);
+  const pgPool = getPostgresPool();
+  if (pgPool) {
+    await ensurePostgresSchema(pgPool);
+    const [storeRes, accountsRes] = await Promise.all([
+      pgPool.query("SELECT data FROM himnts_store WHERE store_key = $1", [PG_STORE_KEY]),
+      pgPool.query(
+        `SELECT id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at
+         FROM himnts_accounts
+         ORDER BY created_at DESC`
+      ),
+    ]);
+    const accounts = accountsRes.rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      role: row.role,
+      phone: row.phone || "",
+      crewName: row.crew_name || "",
+      isActive: Boolean(row.is_active),
+      salt: row.salt,
+      hash: row.hash,
+      createdAt:
+        row.created_at instanceof Date
+          ? row.created_at.toISOString()
+          : String(row.created_at),
+      updatedAt:
+        row.updated_at instanceof Date
+          ? row.updated_at.toISOString()
+          : String(row.updated_at),
+    }));
+    const primaryAdmin = accounts.find((a) => a.role === "admin");
+    const credential = primaryAdmin
+      ? {
+          email: primaryAdmin.email,
+          salt: primaryAdmin.salt,
+          hash: primaryAdmin.hash,
+          createdAt: primaryAdmin.createdAt,
+        }
+      : null;
+    const storedData = storeRes.rows[0]?.data;
+    if (storedData && Array.isArray(storedData.categories)) {
+      return normalizeDb({ ...storedData, credential, accounts });
     }
     return null;
   }
 
   const redis = getRedisClient();
   if (redis) {
-    const stored = await redis.get(REDIS_STORE_KEY);
-    if (stored && Array.isArray(stored.categories)) {
-      return normalizeDb(stored);
+    try {
+      const stored = await redis.get(REDIS_STORE_KEY);
+      if (stored && Array.isArray(stored.categories)) {
+        return normalizeDb(stored);
+      }
+    } catch (err) {
+      console.warn("[warn] Upstash Redis read failed, falling back to local file:", err.message);
     }
-    return null;
   }
 
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+  try {
+    const raw = await fs.readFile(LOCAL_FALLBACK_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.categories)) {
+      return normalizeDb(parsed);
+    }
+  } catch {
+    // Store not created yet
+  }
+  return null;
 }
 
 async function writeDb(db) {
-  if (isNeonConfigured()) {
-    await writeNeonStore(db);
-    return "neon-postgres";
+  const pgPool = getPostgresPool();
+  if (pgPool) {
+    await ensurePostgresSchema(pgPool);
+    const client = await pgPool.connect();
+    try {
+      await client.query("BEGIN");
+      const storePayload = {
+        workerServices: Array.isArray(db.workerServices) ? db.workerServices : [],
+        categories: db.categories,
+        packages: db.packages,
+        blogs: db.blogs,
+        coupons: db.coupons,
+        bookings: db.bookings,
+        serviceAreas: db.serviceAreas,
+        addons: db.addons,
+        settings: db.settings,
+      };
+      await client.query(
+        `INSERT INTO himnts_store (store_key, data, updated_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (store_key)
+         DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+        [PG_STORE_KEY, JSON.stringify(storePayload)]
+      );
+      const normalized = normalizeDb(db);
+      const keepIds = normalized.accounts.map((acc) => acc.id);
+      for (const acc of normalized.accounts) {
+        await client.query(
+          `INSERT INTO himnts_accounts
+             (id, email, name, role, phone, crew_name, is_active, salt, hash, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11::timestamptz)
+           ON CONFLICT (email)
+           DO UPDATE SET
+             id = EXCLUDED.id,
+             name = EXCLUDED.name,
+             role = EXCLUDED.role,
+             phone = EXCLUDED.phone,
+             crew_name = EXCLUDED.crew_name,
+             is_active = EXCLUDED.is_active,
+             salt = EXCLUDED.salt,
+             hash = EXCLUDED.hash,
+             updated_at = EXCLUDED.updated_at`,
+          [
+            acc.id,
+            acc.email.toLowerCase(),
+            acc.name,
+            acc.role,
+            acc.phone || "",
+            acc.crewName || "",
+            Boolean(acc.isActive),
+            acc.salt,
+            acc.hash,
+            acc.createdAt || new Date().toISOString(),
+            acc.updatedAt || new Date().toISOString(),
+          ]
+        );
+      }
+      if (keepIds.length === 0) {
+        await client.query("DELETE FROM himnts_accounts");
+      } else {
+        await client.query(
+          "DELETE FROM himnts_accounts WHERE NOT (id = ANY($1::text[]))",
+          [keepIds]
+        );
+      }
+      await client.query("COMMIT");
+      return "neon-postgres";
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   const redis = getRedisClient();
   if (redis) {
-    await redis.set(REDIS_STORE_KEY, db);
-    return "upstash-redis";
+    try {
+      await redis.set(REDIS_STORE_KEY, db);
+      return "upstash-redis";
+    } catch (err) {
+      console.warn("[warn] Upstash Redis write failed, writing to local file:", err.message);
+    }
   }
-
-  throw new Error(
-    "No database configured. Set DATABASE_URL (Neon PostgreSQL) in .env."
-  );
+  await fs.writeFile(LOCAL_FALLBACK_FILE, JSON.stringify(db, null, 2), "utf8");
+  return "server-file";
 }
 
 async function ensureDb() {
@@ -1528,6 +1692,9 @@ async function cmdSeed(flags) {
   const driver = await writeDb(db);
 
   console.log(`\n✓ Himnts Terminal Seed completed (${summary.mode}) via [${driver}]`);
+  if (driver === "server-file") {
+    console.log(`  Store path: ${LOCAL_FALLBACK_FILE}`);
+  }
   console.table([
     { collection: "accounts (RBAC)", total: db.accounts.length, seededNow: seededAccounts.length },
     { collection: "categories", total: db.categories.length, seededNow: summary.added.categories },
@@ -1563,7 +1730,7 @@ async function cmdStatus() {
     user: db.accounts.filter((a) => a.role === "user").length,
   };
   console.log(`\nHimnts Store & RBAC Status`);
-  console.log(`  Driver          : ${driver}`);
+  console.log(`  Driver          : ${driver}${driver === "server-file" ? ` (${LOCAL_FALLBACK_FILE})` : ""}`);
   console.log(
     `  Role Accounts   : admin=${countsByRole.admin} | worker=${countsByRole.worker} | user=${countsByRole.user}`
   );
@@ -2095,7 +2262,13 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`✗ Error: ${err.message}`);
-  process.exitCode = 1;
-});
+main()
+  .catch((err) => {
+    console.error(`✗ Error: ${err.message}`);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    if (pgPoolInstance) {
+      await pgPoolInstance.end().catch(() => {});
+    }
+  });
