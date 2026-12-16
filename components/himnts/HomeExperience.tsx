@@ -16,7 +16,6 @@ import { useRoleAuth } from "@/components/himnts/auth/RoleAuthContext";
 import { getUserPortalPath } from "@/lib/user-portal";
 
 import {
-  HERO_IMAGE,
   INITIAL_TRACKED_ORDERS,
   SWISS_CATALOG,
   formatINR,
@@ -26,6 +25,7 @@ import {
   type SwissSetupSpec,
   type TrackedOrder,
 } from "@/data/himnts-catalog";
+import { InteractiveHeroSection } from "@/components/himnts/hero/InteractiveHeroSection";
 import {
   SwissBookingModal,
   SwissTrackModal,
@@ -114,8 +114,9 @@ export function HomeExperience() {
   const [bookingModal, setBookingModal] = useState<{
     open: boolean;
     setup: SwissSetupSpec | null;
+    pincode: string;
     key: number;
-  }>({ open: false, setup: null, key: 0 });
+  }>({ open: false, setup: null, pincode: "", key: 0 });
 
   const [trackModal, setTrackModal] = useState<{
     open: boolean;
@@ -150,10 +151,14 @@ export function HomeExperience() {
     setActiveBudgetFilter("ALL");
   };
 
-  const openConfigureModal = (setup: SwissSetupSpec | null) => {
+  const openConfigureModal = (
+    setup: SwissSetupSpec | null,
+    verifiedPincode = ""
+  ) => {
     setBookingModal((prev) => ({
       open: true,
       setup,
+      pincode: verifiedPincode,
       key: prev.key + 1,
     }));
   };
@@ -194,9 +199,6 @@ export function HomeExperience() {
   const whatsappDirectUrl = `https://wa.me/919810000000?text=${encodeURIComponent(
     "Hi Himnts Dispatch! Looking for a same-day event decoration setup in Delhi NCR."
   )}`;
-
-  const heroFeaturedSetup =
-    SWISS_CATALOG.find((item) => item.id === "swiss-108") ?? SWISS_CATALOG[0];
 
   return (
     <div
@@ -396,111 +398,19 @@ export function HomeExperience() {
       </header>
 
       <main>
-        {/* 3. HERO SECTION — EDITORIAL SPLIT (LEFT: COPY + SPEC STRIP, RIGHT: IMAGE) */}
-        <section
-          aria-label="Same-day event decoration overview"
-          className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#111111]"
-        >
-          {/* Left 6 Columns: Headline, Actions & Architectural Spec Strip */}
-          <div className="lg:col-span-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#111111] bg-[#F9F9F8]">
-            <div className="p-6 sm:p-10 lg:p-12 space-y-6 my-auto">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-                [SYS.01 // SAME-DAY EVENT STYLING]
-              </p>
-
-              <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-black tracking-tighter leading-[0.95] uppercase text-[#111111] text-balance max-w-2xl">
-                PRECISION EVENT DECORATION. DELIVERED IN 90 MIN.
-              </h1>
-
-              <p className="max-w-lg text-base sm:text-lg leading-relaxed text-zinc-700 font-medium">
-                Fixed transparent pricing. Wall-safe installation. Zero hidden
-                charges across Delhi NCR.
-              </p>
-
-              <div className="flex flex-wrap items-stretch gap-3 pt-2">
-                <button
-                  className="rounded-none bg-[#FF4D00] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  type="button"
-                  onClick={() => openConfigureModal(null)}
-                >
-                  BOOK EXPRESS SETUP →
-                </button>
-                <button
-                  className="rounded-none border border-[#111111] bg-white px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  type="button"
-                  onClick={scrollToCatalog}
-                >
-                  EXPLORE CATALOG
-                </button>
-              </div>
-            </div>
-
-            {/* Bottom Architectural Spec Strip inside Left Hero Column */}
-            <div className="grid grid-cols-3 border-t border-[#111111] divide-x divide-[#111111] bg-white font-mono">
-              <div className="px-4 sm:px-6 py-4">
-                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
-                  VERIFIED RATING
-                </p>
-                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111] tabular-nums">
-                  4.9 / 5.0 (1,240+)
-                </p>
-              </div>
-              <div className="px-4 sm:px-6 py-4">
-                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
-                  EXPRESS SLA
-                </p>
-                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111] tabular-nums">
-                  90-MIN DISPATCH
-                </p>
-              </div>
-              <div className="px-4 sm:px-6 py-4">
-                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
-                  SURFACE SPEC
-                </p>
-                <p className="mt-1 text-sm sm:text-base font-bold text-[#111111]">
-                  3M WALL-SAFE
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right 6 Columns: Full-Bleed Architectural Hero Image Showcase */}
-          <div className="lg:col-span-6 relative min-h-[300px] sm:min-h-[380px] lg:min-h-[480px] bg-[#111111] overflow-hidden group">
-            <Image
-              alt={HERO_IMAGE.alt}
-              className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-              fill
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              src={HERO_IMAGE.src}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-[#111111]/15 to-transparent"
-            />
-
-            {/* Top-left Swiss Installation Badge */}
-            <div className="absolute top-0 left-0 border-r border-b border-[#111111] bg-[#111111]/95 px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-              <span className="text-[#FF4D00] mr-1.5">●</span>
-              FEATURED // {heroFeaturedSetup.sku} · {heroFeaturedSetup.title}
-            </div>
-
-            {/* Bottom Architectural Caption Strip */}
-            <div className="absolute inset-x-0 bottom-0 border-t border-white/20 bg-[#111111]/90 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-white">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-200 tabular-nums">
-                {formatINR(heroFeaturedSetup.price)} ALL-INCLUSIVE ·{" "}
-                {heroFeaturedSetup.setupTime} EXPRESS SETUP
-              </span>
-              <Link
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF4D00] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href={`/package/${heroFeaturedSetup.packageSlug}`}
-              >
-                <span>INSPECT SPEC</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </section>
+        {/* 3. INTERACTIVE HERO SECTION (REACTBITS-INSPIRED CANVAS + THEME SWITCHER + LIVE PINCODE) */}
+        <InteractiveHeroSection
+          onBookSetup={(setup, verifiedPin) =>
+            openConfigureModal(setup, verifiedPin)
+          }
+          onExploreCatalog={(occasion) => {
+            if (occasion) {
+              handleHeaderOccasion(occasion);
+            } else {
+              scrollToCatalog();
+            }
+          }}
+        />
 
         {/* 4. SPEC-SHEET CATALOG GRID (3-COLUMN BORDERED MATRIX) */}
         <section aria-label="Decoration catalog matrix" id="catalog-matrix">
@@ -761,63 +671,107 @@ export function HomeExperience() {
             </div>
           </div>
 
-          {/* Col 2: Service Pincodes */}
+          {/* Col 2: Explore & Essential Pages */}
           <div className="p-6 sm:p-8 space-y-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-              SERVICE PINCODES // NCR
-            </h2>
-            <ul className="space-y-2.5 font-mono text-xs tabular-nums">
-              {NCR_PINCODES.map((hub) => (
-                <li
-                  key={hub.zone}
-                  className="flex flex-col border-b border-zinc-800 pb-2 last:border-b-0 last:pb-0"
-                >
-                  <span className="font-bold text-white">{hub.zone}</span>
-                  <span className="text-zinc-400">{hub.codes}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Col 3: Policies */}
-          <div className="p-6 sm:p-8 space-y-4">
-            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-              POLICIES &amp; GUARANTEES
+              EXPLORE // STUDIO
             </h2>
             <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
               <li>
                 <Link
                   className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/policies#cancellation"
+                  href="/about"
                 >
-                  <span>CANCELLATION</span>
+                  <span>ABOUT HIMNTS</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
               <li>
                 <Link
                   className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/policies#wall-safety"
+                  href="/service-areas"
                 >
-                  <span>WALL-SAFE GUARANTEE</span>
+                  <span>NCR SERVICE AREAS</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
               <li>
                 <Link
                   className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/policies#prop-rentals"
+                  href="/journal"
                 >
-                  <span>RENTED PROP PICKUP</span>
+                  <span>DECOR JOURNAL</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
               <li>
                 <Link
                   className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/policies#service-areas"
+                  href="/faq"
                 >
-                  <span>FULL COVERAGE MAP</span>
+                  <span>FREQUENT QUESTIONS</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/track"
+                >
+                  <span>TRACK ORDER ID</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/contact"
+                >
+                  <span>CONTACT &amp; QUOTES</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+            </ul>
+            <div className="pt-2 border-t border-zinc-800 space-y-1 font-mono text-[11px] text-zinc-400">
+              {NCR_PINCODES.slice(0, 3).map((hub) => (
+                <div key={hub.zone} className="flex justify-between gap-2">
+                  <span className="text-zinc-300">{hub.zone}</span>
+                  <span>{hub.codes.split(" · ")[0]}+</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Col 3: Policies, Legal & Portals */}
+          <div className="p-6 sm:p-8 space-y-4">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+              POLICIES, LEGAL &amp; PORTALS
+            </h2>
+            <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/policies"
+                >
+                  <span>GUARANTEES &amp; SLAS</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/privacy"
+                >
+                  <span>PRIVACY POLICY</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                  href="/terms"
+                >
+                  <span>TERMS &amp; REFUNDS</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
@@ -918,7 +872,7 @@ export function HomeExperience() {
       {/* ZERO-RADIUS SWISS MODALS */}
       <SwissBookingModal
         key={`booking-${bookingModal.key}`}
-        initialPincode=""
+        initialPincode={bookingModal.pincode}
         initialSetup={bookingModal.setup}
         isOpen={bookingModal.open}
         onBookingConfirmed={(newOrder) => {

@@ -57,63 +57,107 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Col 2: Service Pincodes */}
+        {/* Col 2: Explore & Essential Pages */}
         <div className="p-6 sm:p-8 space-y-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-            SERVICE PINCODES // NCR
-          </h2>
-          <ul className="space-y-2.5 font-mono text-xs tabular-nums">
-            {NCR_PINCODES.map((hub) => (
-              <li
-                key={hub.zone}
-                className="flex flex-col border-b border-zinc-800 pb-2 last:border-b-0 last:pb-0"
-              >
-                <span className="font-bold text-white">{hub.zone}</span>
-                <span className="text-zinc-400">{hub.codes}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Col 3: Policies */}
-        <div className="p-6 sm:p-8 space-y-4">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-            POLICIES &amp; GUARANTEES
+            EXPLORE // STUDIO
           </h2>
           <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
             <li>
               <Link
                 className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/policies#cancellation"
+                href="/about"
               >
-                <span>CANCELLATION</span>
+                <span>ABOUT HIMNTS</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </li>
             <li>
               <Link
                 className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/policies#wall-safety"
+                href="/service-areas"
               >
-                <span>WALL-SAFE GUARANTEE</span>
+                <span>NCR SERVICE AREAS</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </li>
             <li>
               <Link
                 className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/policies#prop-rentals"
+                href="/journal"
               >
-                <span>RENTED PROP PICKUP</span>
+                <span>DECOR JOURNAL</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </li>
             <li>
               <Link
                 className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/policies#service-areas"
+                href="/faq"
               >
-                <span>FULL COVERAGE MAP</span>
+                <span>FREQUENT QUESTIONS</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/track"
+              >
+                <span>TRACK ORDER ID</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/contact"
+              >
+                <span>CONTACT &amp; QUOTES</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
+          </ul>
+          <div className="pt-2 border-t border-zinc-800 space-y-1 font-mono text-[11px] text-zinc-400">
+            {NCR_PINCODES.slice(0, 3).map((hub) => (
+              <div key={hub.zone} className="flex justify-between gap-2">
+                <span className="text-zinc-300">{hub.zone}</span>
+                <span>{hub.codes.split(" · ")[0]}+</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Col 3: Policies, Legal & Portals */}
+        <div className="p-6 sm:p-8 space-y-4">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
+            POLICIES, LEGAL &amp; PORTALS
+          </h2>
+          <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
+            <li>
+              <Link
+                className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/policies"
+              >
+                <span>GUARANTEES &amp; SLAS</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/privacy"
+              >
+                <span>PRIVACY POLICY</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-flex items-center justify-between w-full text-zinc-200 hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
+                href="/terms"
+              >
+                <span>TERMS &amp; REFUNDS</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </li>

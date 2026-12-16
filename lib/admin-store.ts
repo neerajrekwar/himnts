@@ -1020,6 +1020,9 @@ function normalizeAdminDb(db: AdminDatabaseSchema): AdminDatabaseSchema {
     passwordResets: Array.isArray(db.passwordResets)
       ? [...db.passwordResets]
       : [],
+    contactInquiries: Array.isArray(db.contactInquiries)
+      ? [...db.contactInquiries]
+      : [],
   };
 }
 
@@ -1127,6 +1130,9 @@ async function writePostgresDb(
         : [],
       reviews: Array.isArray(db.reviews) ? db.reviews : [],
       passwordResets: recentPasswordResets,
+      contactInquiries: Array.isArray(db.contactInquiries)
+        ? db.contactInquiries.slice(0, 200)
+        : [],
       categories: db.categories,
       packages: db.packages,
       blogs: db.blogs,

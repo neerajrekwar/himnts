@@ -327,6 +327,18 @@ export interface WorkerSupportTicket {
   updatedAt: string;
 }
 
+export interface ContactInquiryRecord {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  eventType: string;
+  eventDate: string;
+  pincode: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface UserPasswordResetRecord {
   id: string;
   accountId: string;
@@ -343,6 +355,7 @@ export interface AdminDatabaseSchema {
   credential: AdminCredentialRecord | null;
   accounts: RoleAccount[];
   passwordResets?: UserPasswordResetRecord[];
+  contactInquiries?: ContactInquiryRecord[];
   workerServices: WorkerDecorationService[];
   workerProfiles?: WorkerProfileRecord[];
   workerPayouts?: WorkerPayoutRequest[];
