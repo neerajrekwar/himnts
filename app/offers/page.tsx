@@ -98,7 +98,7 @@ export default function OffersPage() {
             </div>
             <Link
               className="flex items-center justify-between bg-[#FF4D00] px-6 py-4 font-mono text-xs font-bold uppercase tracking-wider text-white hover:bg-[#111111] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-              href="/#catalog"
+              href="/#catalog-matrix"
             >
               <span>BROWSE ELIGIBLE SETUPS</span>
               <ArrowRight className="h-4 w-4" />
@@ -178,7 +178,7 @@ export default function OffersPage() {
                   </span>
                   <Link
                     className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#111111] hover:text-[#FF4D00] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                    href="/#catalog"
+                    href="/#catalog-matrix"
                   >
                     <span>APPLY NOW</span>
                     <ArrowRight className="h-3.5 w-3.5" />

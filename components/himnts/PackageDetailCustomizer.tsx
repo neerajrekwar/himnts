@@ -1556,7 +1556,7 @@ export function PackageDetailCustomizer({
               </div>
               <Link
                 className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white hover:text-[#FF4D00] transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/#catalog"
+                href="/#catalog-matrix"
               >
                 <span>BROWSE ALL SETUPS</span>
                 <ArrowRight className="h-3.5 w-3.5" />
