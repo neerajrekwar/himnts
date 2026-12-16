@@ -128,10 +128,10 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Col 3: Policies, Legal & Portals */}
+        {/* Col 3: Policies & Account */}
         <div className="p-6 sm:p-8 space-y-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF4D00]">
-            POLICIES, LEGAL &amp; PORTALS
+            POLICIES &amp; ACCOUNT
           </h2>
           <ul className="space-y-3 font-mono text-xs uppercase tracking-wider">
             <li>
@@ -167,24 +167,6 @@ export function SiteFooter() {
                 href="/login"
               >
                 <span>USER LOGIN</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </li>
-            <li>
-              <Link
-                className="inline-flex items-center justify-between w-full text-zinc-400 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/wks/login"
-              >
-                <span>WORKER DISPATCH</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </li>
-            <li>
-              <Link
-                className="inline-flex items-center justify-between w-full text-zinc-400 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                href="/admin/login"
-              >
-                <span>ADMIN CONSOLE</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </li>

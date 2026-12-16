@@ -189,13 +189,7 @@ export default function WorkerLoginPage() {
                 className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
                 href="/login"
               >
-                USER (/login)
-              </Link>
-              <Link
-                className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
-                href="/admin/login"
-              >
-                ADMIN
+                CUSTOMER LOGIN
               </Link>
             </div>
           </form>

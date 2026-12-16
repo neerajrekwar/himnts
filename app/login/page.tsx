@@ -325,24 +325,6 @@ function UserLoginContent() {
                 </span>
               </div>
             </div>
-
-            <div className="border border-[#111111] bg-white p-4 flex flex-wrap items-center justify-between gap-3 font-mono text-xs uppercase">
-              <span className="text-zinc-600">SWITCH ROLE GATEWAY:</span>
-              <div className="flex items-center gap-4">
-                <Link
-                  className="font-bold text-[#111111] hover:text-[#FF4D00] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/wks/login"
-                >
-                  WORKER (/wks/login) →
-                </Link>
-                <Link
-                  className="font-bold text-[#111111] hover:text-[#FF4D00] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#FF4D00]"
-                  href="/admin/login"
-                >
-                  ADMIN (/admin/login) →
-                </Link>
-              </div>
-            </div>
           </div>
         </section>
 

@@ -176,15 +176,15 @@ export function AdminLoginView() {
             <div className="border-t border-[#111111] pt-4 flex items-center justify-between font-mono text-[11px] uppercase">
               <Link
                 className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
-                href="/login"
+                href="/"
               >
-                USER (/login)
+                ← BACK TO STOREFRONT
               </Link>
               <Link
                 className="font-bold text-zinc-600 hover:text-[#FF4D00] underline underline-offset-4"
-                href="/wks/login"
+                href="/login"
               >
-                WORKER (/wks/login)
+                CUSTOMER LOGIN
               </Link>
             </div>
           </form>
